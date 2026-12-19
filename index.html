@@ -21,7 +21,6 @@
       --bg: #000000;
       --surface: #121215;
       --surface-2: rgba(255, 255, 255, 0.07);
-      --glass: rgba(22, 22, 26, 0.72);
       --glass-border: rgba(255, 255, 255, 0.16);
       --border: rgba(255, 255, 255, 0.11);
       --text: #ffffff;
@@ -191,16 +190,14 @@
     }
     #reader-view.active { display: flex; }
 
-    /* Barra superior Liquid Glass con iconos limpios */
     .reader-top-bar {
       position: absolute; top: 0; left: 0; right: 0;
       padding: calc(var(--safe-top) + 8px) 14px 12px;
       background: rgba(16, 16, 20, 0.68);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      backdrop-filter: blur(28px) saturate(160%); -webkit-backdrop-filter: blur(28px) saturate(160%);
       border-bottom: 1px solid var(--glass-border);
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      z-index: 60; transform: translateY(-115%);
+      z-index: 65; transform: translateY(-115%);
       transition: transform 0.26s cubic-bezier(0.22,1,0.36,1);
     }
 
@@ -208,9 +205,8 @@
       position: absolute; bottom: 0; left: 0; right: 0;
       padding: 14px 20px calc(var(--safe-bottom) + 12px);
       background: rgba(16, 16, 20, 0.68);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
-      border-top: 1px solid var(--glass-border); z-index: 60;
+      backdrop-filter: blur(28px) saturate(160%); -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border-top: 1px solid var(--glass-border); z-index: 65;
       transform: translateY(115%); transition: transform 0.26s cubic-bezier(0.22,1,0.36,1);
     }
 
@@ -226,10 +222,7 @@
       transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
     }
     .glass-icon-btn:active { transform: scale(0.92); }
-    .glass-icon-btn.accent-on {
-      background: rgba(255, 69, 58, 0.9);
-      border-color: rgba(255, 130, 122, 0.65);
-    }
+    .glass-icon-btn.accent-on { background: rgba(255, 69, 58, 0.9); border-color: rgba(255, 130, 122, 0.65); }
     .glass-icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
 
     .reader-title {
@@ -239,24 +232,36 @@
 
     #page-stage {
       flex: 1; width: 100%; height: 100%; position: relative;
-      overflow: hidden; background: #050507; perspective: 2200px;
+      overflow: hidden; background: #040406;
+      perspective: 2200px;
     }
 
     .sheet-layer {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center; gap: 4px;
-      padding: 10px; will-change: transform, clip-path, opacity;
+      padding: 8px; will-change: transform, opacity;
       backface-visibility: hidden; -webkit-backface-visibility: hidden;
     }
 
-    #under-layer { z-index: 51; background: #000; }
-    #top-sheet-layer { z-index: 53; background: #000; box-shadow: -18px 0 42px rgba(0, 0, 0, 0.78), 18px 0 42px rgba(0, 0, 0, 0.78); }
+    #next-sheet-layer {
+      z-index: 51;
+      background: #000;
+      transform: translate3d(0, 0, 0) scale(0.985);
+    }
 
-    #sheet-crease {
-      position: absolute; top: 0; bottom: 0; width: 54px;
-      pointer-events: none; z-index: 55; opacity: 0;
-      background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.58) 38%, rgba(255,255,255,0.34) 54%, rgba(0,0,0,0.35) 78%, transparent 100%);
-      filter: blur(2px); transform: translateX(-200px);
+    #page-shade {
+      position: absolute; inset: 0; pointer-events: none; z-index: 52;
+      background: rgba(0, 0, 0, 0.36); opacity: 0;
+      will-change: opacity;
+    }
+
+    #current-sheet-layer {
+      z-index: 53;
+      background: #000;
+      transform-origin: center center;
+      box-shadow:
+        -18px 0 42px rgba(0, 0, 0, 0.8),
+        18px 0 42px rgba(0, 0, 0, 0.8);
     }
 
     .page-img {
@@ -264,6 +269,63 @@
       user-select: none; -webkit-user-drag: none; transform-origin: center center;
     }
     #reader-view.spread-mode .page-img { max-width: 50%; }
+
+    #overlay-layer {
+      position: absolute; inset: 0; pointer-events: none; z-index: 57;
+      display: none;
+    }
+    #overlay-layer.active { display: block; }
+
+    .glass-bubble {
+      position: absolute;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: rgba(16, 16, 20, 0.62);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-weight: 600;
+      line-height: 1.22;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      animation: fadeBubble 0.22s ease;
+    }
+    @keyframes fadeBubble {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    #trans-toast {
+      position: absolute;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(18, 18, 22, 0.78);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      z-index: 66;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    #trans-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
 
     #edge-back-hint {
       position: fixed; left: 0; top: 50%; transform: translate(-100%, -50%);
@@ -312,7 +374,6 @@
     #reader-view.incognito-on #incognito-pill { display: block; }
     #reader-view.hud-visible #incognito-pill { display: none; }
 
-    /* Sheets Liquid Glass */
     .sheet-backdrop {
       position: fixed; inset: 0; z-index: 85; display: none;
       align-items: flex-end; justify-content: center;
@@ -340,24 +401,6 @@
       padding: 9px 4px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .seg-btn.active { background: rgba(255,255,255,0.22); color: #fff; }
-
-    .trans-controls {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
-    }
-    .trans-actions {
-      display: flex; gap: 8px; align-items: center; margin-bottom: 14px;
-    }
-    .trans-actions .add-btn { flex: 1; justify-content: center; padding: 10px 14px; }
-
-    .trans-box {
-      background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 16px;
-      padding: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap;
-      max-height: 220px; overflow-y: auto; color: #f5f5f7;
-    }
-    .trans-meta {
-      font-size: 11px; color: var(--text-muted); margin-top: 6px;
-      display: flex; justify-content: space-between; gap: 8px;
-    }
 
     #loading-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);
@@ -455,7 +498,7 @@
         <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="reader-title" id="reader-title">Título</div>
-      <button class="glass-icon-btn" id="btn-translate" onclick="openTranslator()" aria-label="Traducir">
+      <button class="glass-icon-btn" id="btn-translate" onclick="togglePageTranslation()" aria-label="Traducir en la hoja">
         <svg viewBox="0 0 24 24">
           <path d="M4 5h7M7.5 3v2M5.5 5c0 3.2 2.2 5.6 5.2 6.8M9.5 5c-.5 2.6-2.4 5-5.5 6.8"/>
           <path d="M13 19l3.5-8 3.5 8M14.3 16.5h4.4"/>
@@ -469,22 +512,26 @@
       </button>
     </div>
 
-    <div id="page-stage">
-      <div class="tap-zone tap-left" onclick="handleSideTap('left')"></div>
-      <div class="tap-zone tap-center" onclick="toggleHUD()"></div>
-      <div class="tap-zone tap-right" onclick="handleSideTap('right')"></div>
+    <div id="trans-toast">Leyendo diálogos...</div>
 
-      <div id="under-layer" class="sheet-layer">
-        <img id="under-img-1" class="page-img" alt="Página siguiente" />
-        <img id="under-img-2" class="page-img" alt="Página siguiente 2" style="display:none;" />
+    <div id="page-stage">
+      <div class="tap-zone tap-left" onclick="handleSideTap('left', event)"></div>
+      <div class="tap-zone tap-center" onclick="toggleHUD()"></div>
+      <div class="tap-zone tap-right" onclick="handleSideTap('right', event)"></div>
+
+      <div id="next-sheet-layer" class="sheet-layer">
+        <img id="next-img-1" class="page-img" alt="Página siguiente" />
+        <img id="next-img-2" class="page-img" alt="Página siguiente 2" style="display:none;" />
       </div>
 
-      <div id="top-sheet-layer" class="sheet-layer">
+      <div id="page-shade"></div>
+
+      <div id="current-sheet-layer" class="sheet-layer">
         <img id="page-img-1" class="page-img" alt="Página actual" />
         <img id="page-img-2" class="page-img" alt="Página actual 2" style="display:none;" />
       </div>
 
-      <div id="sheet-crease"></div>
+      <div id="overlay-layer"></div>
     </div>
 
     <div id="vertical-stage" onclick="toggleHUD()"></div>
@@ -511,6 +558,15 @@
       </div>
 
       <div class="admin-row">
+        <span>Idioma del traductor</span>
+        <select id="ocr-lang" class="input-sm">
+          <option value="eng">Inglés → Español</option>
+          <option value="jpn">Japonés → Español</option>
+          <option value="por">Portugués → Español</option>
+        </select>
+      </div>
+
+      <div class="admin-row">
         <span>Modo incógnito (no guarda progreso)</span>
         <button class="btn-ghost" id="incognito-toggle" onclick="toggleIncognito()">Apagado</button>
       </div>
@@ -524,8 +580,8 @@
       </div>
 
       <div class="admin-row">
-        <span>Animación de hoja</span>
-        <button class="btn-ghost" id="flip-anim-toggle" onclick="toggleFlipAnim()">Natural</button>
+        <span>Desplazamiento con pellizco sutil</span>
+        <button class="btn-ghost" id="flip-anim-toggle" onclick="toggleFlipAnim()">Activo</button>
       </div>
 
       <div class="admin-row">
@@ -543,41 +599,6 @@
           <option value="grayscale">Blanco y Negro</option>
           <option value="sepia">Sepia (Noche)</option>
         </select>
-      </div>
-    </div>
-  </div>
-
-  <div id="translator-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeTranslator()">
-    <div class="sheet-card" data-sheet="translator">
-      <div class="sheet-handle"></div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0; font-size:16px;">Traductor</h3>
-        <button class="btn-ghost" onclick="closeTranslator()">Listo</button>
-      </div>
-
-      <div class="trans-controls">
-        <select id="ocr-lang" class="input-sm">
-          <option value="eng">Inglés → Español</option>
-          <option value="jpn">Japonés → Español</option>
-          <option value="por">Portugués → Español</option>
-        </select>
-        <select id="ocr-scope" class="input-sm">
-          <option value="auto">Zona activa / Página</option>
-          <option value="full">Página completa</option>
-        </select>
-      </div>
-
-      <div class="trans-actions">
-        <button class="add-btn" id="run-translate-btn" onclick="runPageTranslation()">Traducir hoja</button>
-        <button class="btn-ghost" onclick="copyTranslation()">Copiar</button>
-        <button class="btn-ghost" onclick="clearTranslationCache()">Limpiar</button>
-      </div>
-
-      <p class="section-label">Traducción</p>
-      <div id="trans-output" class="trans-box">Toca "Traducir hoja" para leer los diálogos limpios de esta página.</div>
-      <div class="trans-meta">
-        <span id="trans-status">Listo</span>
-        <span id="ocr-summary">Sin lectura</span>
       </div>
     </div>
   </div>
@@ -651,11 +672,15 @@
     let flipAnimEnabled = localStorage.getItem('panels_flip_anim') !== '0';
     let panelQuad = 0;
     let filters = JSON.parse(localStorage.getItem('panels_filters') || '{"brightness":1,"contrast":1,"color":"none"}');
-    const translationCache = new Map();
 
-    let isFlipping = false;
+    const overlayCache = new Map();
+    let overlayVisible = false;
+    let isTranslating = false;
+
+    let isAnimating = false;
     let dragDir = 0;
     let dragProgress = 0;
+    let grabYRatio = 0.5;
 
     const naturalSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1073,6 +1098,7 @@
         activeComic = c;
         currentPage = Math.min(c.currentPage || 0, activeUrls.length - 1);
         panelQuad = 0;
+        clearOverlay();
         document.getElementById('reader-title').textContent = c.title;
         const sc = document.getElementById('scrubber');
         sc.max = activeUrls.length; sc.value = currentPage + 1;
@@ -1096,6 +1122,7 @@
       } else {
         refreshAll();
       }
+      clearOverlay();
       const rv = document.getElementById('reader-view');
       rv.style.transform = '';
       rv.classList.remove('active', 'hud-visible');
@@ -1103,9 +1130,9 @@
       activeUrls = []; activeComic = null;
     }
 
-    function setLayerImages(prefix, idx) {
-      const img1 = document.getElementById(`${prefix}-img-1`);
-      const img2 = document.getElementById(`${prefix}-img-2`);
+    function setLayerImages(idPrefix, idx) {
+      const img1 = document.getElementById(`${idPrefix}-img-1`);
+      const img2 = document.getElementById(`${idPrefix}-img-2`);
       if (idx < 0 || idx >= activeUrls.length) {
         img1.removeAttribute('src');
         img2.style.display = 'none';
@@ -1121,70 +1148,73 @@
     }
 
     function resetSheetLayers() {
-      const topLayer = document.getElementById('top-sheet-layer');
-      const underLayer = document.getElementById('under-layer');
-      const crease = document.getElementById('sheet-crease');
-      topLayer.style.transition = 'none';
-      underLayer.style.transition = 'none';
-      topLayer.style.clipPath = 'inset(0 0 0 0)';
-      topLayer.style.transform = 'translate3d(0,0,0)';
-      underLayer.style.transform = 'scale(1)';
-      underLayer.style.opacity = '1';
-      crease.style.opacity = '0';
-      isFlipping = false;
+      const curr = document.getElementById('current-sheet-layer');
+      const next = document.getElementById('next-sheet-layer');
+      const shade = document.getElementById('page-shade');
+      curr.style.transition = 'none';
+      next.style.transition = 'none';
+      shade.style.transition = 'none';
+      curr.style.transformOrigin = 'center center';
+      curr.style.transform = 'translate3d(0, 0, 0)';
+      next.style.transform = 'translate3d(0, 0, 0) scale(0.985)';
+      shade.style.opacity = '0';
+      isAnimating = false;
       dragDir = 0;
       dragProgress = 0;
     }
 
-    function prepareUnderPage(dir) {
+    function prepareNextLayer(dir) {
       const step = readMode === 'spread' ? 2 : 1;
       const target = currentPage + dir * step;
       if (target < 0 || target >= activeUrls.length) return -1;
-      setLayerImages('under', target);
+      setLayerImages('next', target);
       return target;
     }
 
-    function applySheetLift(p, dir) {
+    function applySlideProgress(p, dir) {
       const clamped = Math.max(0, Math.min(1, p));
-      const topLayer = document.getElementById('top-sheet-layer');
-      const underLayer = document.getElementById('under-layer');
-      const crease = document.getElementById('sheet-crease');
       const stageW = document.getElementById('page-stage').clientWidth || window.innerWidth;
+      const curr = document.getElementById('current-sheet-layer');
+      const next = document.getElementById('next-sheet-layer');
+      const shade = document.getElementById('page-shade');
 
-      const liftsFromRight = readMode === 'manga' ? dir < 0 : dir > 0;
-      const pct = clamped * 100;
+      const moveSign = readMode === 'manga' ? dir : -dir;
+      const originX = moveSign < 0 ? '0%' : '100%';
+      const originY = `${Math.round(grabYRatio * 100)}%`;
 
-      if (liftsFromRight) {
-        topLayer.style.clipPath = `inset(0 ${pct.toFixed(2)}% 0 0)`;
-        topLayer.style.transform = `translate3d(${(-clamped * 26).toFixed(1)}px, 0, 0) rotateY(${(-clamped * 16).toFixed(2)}deg)`;
-        crease.style.transform = `translate3d(${((1 - clamped) * stageW - 27).toFixed(1)}px, 0, 0)`;
-      } else {
-        topLayer.style.clipPath = `inset(0 0 0 ${pct.toFixed(2)}%)`;
-        topLayer.style.transform = `translate3d(${(clamped * 26).toFixed(1)}px, 0, 0) rotateY(${(clamped * 16).toFixed(2)}deg)`;
-        crease.style.transform = `translate3d(${(clamped * stageW - 27).toFixed(1)}px, 0, 0)`;
-      }
+      const verticalBias = (0.5 - grabYRatio) * 2;
+      const tiltZ = moveSign * verticalBias * clamped * 2.2;
+      const tiltY = moveSign * clamped * 4.5;
+      const currX = moveSign * clamped * stageW;
+      const currY = verticalBias * clamped * -10;
 
-      const underScale = 0.965 + clamped * 0.035;
-      underLayer.style.transform = `scale(${underScale.toFixed(3)})`;
-      crease.style.opacity = clamped > 0.01 && clamped < 0.99 ? String(Math.sin(clamped * Math.PI) * 0.95) : '0';
+      const nextX = -moveSign * (1 - clamped) * stageW * 0.14;
+      const nextScale = 0.982 + clamped * 0.018;
+
+      curr.style.transformOrigin = `${originX} ${originY}`;
+      curr.style.transform = `translate3d(${currX.toFixed(1)}px, ${currY.toFixed(1)}px, 0) rotateY(${tiltY.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg)`;
+      next.style.transform = `translate3d(${nextX.toFixed(1)}px, 0, 0) scale(${nextScale.toFixed(3)})`;
+      shade.style.opacity = String(((1 - clamped) * 0.34).toFixed(3));
     }
 
-    function animateSheetTo(targetProgress, dir, onDone) {
-      const topLayer = document.getElementById('top-sheet-layer');
-      const underLayer = document.getElementById('under-layer');
-      const crease = document.getElementById('sheet-crease');
-      topLayer.style.transition = 'clip-path 0.28s cubic-bezier(0.22,1,0.36,1), transform 0.28s cubic-bezier(0.22,1,0.36,1)';
-      underLayer.style.transition = 'transform 0.28s cubic-bezier(0.22,1,0.36,1)';
-      crease.style.transition = 'opacity 0.24s ease, transform 0.28s cubic-bezier(0.22,1,0.36,1)';
-      requestAnimationFrame(() => applySheetLift(targetProgress, dir));
-      setTimeout(() => { if (onDone) onDone(); }, 290);
+    function animateSlideTo(targetProgress, dir, onDone) {
+      const curr = document.getElementById('current-sheet-layer');
+      const next = document.getElementById('next-sheet-layer');
+      const shade = document.getElementById('page-shade');
+      const curve = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      curr.style.transition = `transform 0.3s ${curve}`;
+      next.style.transition = `transform 0.3s ${curve}`;
+      shade.style.transition = `opacity 0.25s ease`;
+      requestAnimationFrame(() => applySlideProgress(targetProgress, dir));
+      setTimeout(() => { if (onDone) onDone(); }, 310);
     }
 
     function renderPage() {
       if (!activeUrls.length) return;
+      clearOverlay();
       setLayerImages('page', currentPage);
       const nextIdx = currentPage + (readMode === 'spread' ? 2 : 1);
-      setLayerImages('under', nextIdx < activeUrls.length ? nextIdx : currentPage);
+      setLayerImages('next', nextIdx < activeUrls.length ? nextIdx : currentPage);
 
       const txt = `${currentPage + 1} / ${activeUrls.length}`;
       document.getElementById('page-counter').textContent = txt;
@@ -1193,26 +1223,34 @@
       applyPanelTransform();
     }
 
-    function stepPages(delta) {
+    function stepPages(delta, yRatio = 0.5) {
       const step = (readMode === 'spread' ? 2 : 1) * delta;
       const next = Math.max(0, Math.min(activeUrls.length - 1, currentPage + step));
       if (next === currentPage) return;
 
-      if (!flipAnimEnabled || readMode === 'vertical' || isFlipping) {
+      grabYRatio = Math.max(0.08, Math.min(0.92, yRatio));
+
+      if (!flipAnimEnabled || readMode === 'vertical' || isAnimating) {
         currentPage = next; panelQuad = 0; resetSheetLayers(); renderPage(); return;
       }
 
-      isFlipping = true;
-      setLayerImages('under', next);
+      isAnimating = true;
+      setLayerImages('next', next);
       resetSheetLayers();
-      animateSheetTo(1, delta, () => {
+      applySlideProgress(0, delta);
+      animateSlideTo(1, delta, () => {
         currentPage = next; panelQuad = 0; resetSheetLayers(); renderPage();
       });
     }
 
-    function handleSideTap(side) {
-      if (readMode === 'manga') side === 'left' ? stepPages(1) : stepPages(-1);
-      else side === 'right' ? stepPages(1) : stepPages(-1);
+    function handleSideTap(side, evt) {
+      let yRatio = 0.5;
+      if (evt) {
+        const rect = document.getElementById('page-stage').getBoundingClientRect();
+        yRatio = (evt.clientY - rect.top) / (rect.height || 1);
+      }
+      if (readMode === 'manga') side === 'left' ? stepPages(1, yRatio) : stepPages(-1, yRatio);
+      else side === 'right' ? stepPages(1, yRatio) : stepPages(-1, yRatio);
     }
 
     function toggleHUD() { document.getElementById('reader-view').classList.toggle('hud-visible'); }
@@ -1287,7 +1325,7 @@
       document.getElementById('color-filter-select').value = filters.color;
       const fb = document.getElementById('flip-anim-toggle');
       if (fb) {
-        fb.textContent = flipAnimEnabled ? 'Natural' : 'Apagada';
+        fb.textContent = flipAnimEnabled ? 'Activo' : 'Apagado';
         fb.style.background = flipAnimEnabled ? '' : 'rgba(255,255,255,0.06)';
       }
     }
@@ -1302,133 +1340,139 @@
       let f = `brightness(${filters.brightness}) contrast(${filters.contrast})`;
       if (filters.color === 'grayscale') f += ' grayscale(1)';
       if (filters.color === 'sepia') f += ' sepia(0.55)';
-      document.getElementById('page-stage').style.filter = f;
+      document.getElementById('current-sheet-layer').style.filter = f;
+      document.getElementById('next-sheet-layer').style.filter = f;
       document.getElementById('vertical-stage').style.filter = f;
     }
 
-    // ==================== TRADUCTOR LIMPIO CON FILTRO DE RUIDO ====================
-    function openTranslator() {
-      if (!activeUrls.length) return;
-      document.getElementById('btn-translate').classList.add('accent-on');
-      document.getElementById('translator-sheet').classList.add('active');
-      const key = `${activeComic?.id || 'x'}:${currentPage}:${document.getElementById('ocr-lang').value}:${panelQuad}`;
-      const cached = translationCache.get(key);
-      if (cached) {
-        document.getElementById('trans-output').textContent = cached.translated;
-        document.getElementById('ocr-summary').textContent = `${cached.lines} líneas limpias · caché`;
-      }
+    let toastTimer = null;
+    function showToast(msg, autoHideMs = 0) {
+      const t = document.getElementById('trans-toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      if (autoHideMs > 0) toastTimer = setTimeout(() => t.classList.remove('show'), autoHideMs);
     }
 
-    function closeTranslator() {
-      const card = document.querySelector('#translator-sheet .sheet-card');
-      if (card) card.style.transform = '';
-      document.getElementById('translator-sheet').classList.remove('active');
+    function clearOverlay() {
+      const layer = document.getElementById('overlay-layer');
+      layer.innerHTML = '';
+      layer.classList.remove('active');
+      overlayVisible = false;
       document.getElementById('btn-translate').classList.remove('accent-on');
     }
 
-    function buildOcrCanvas(imgEl, scope) {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const natW = imgEl.naturalWidth || 1200;
-      const natH = imgEl.naturalHeight || 1600;
+    function renderOverlayBubbles(items) {
+      const layer = document.getElementById('overlay-layer');
+      const img = document.getElementById('page-img-1');
+      const stageRect = document.getElementById('page-stage').getBoundingClientRect();
+      const imgRect = img.getBoundingClientRect();
+      const natW = img.naturalWidth || 1;
+      const natH = img.naturalHeight || 1;
 
-      let sx = 0, sy = 0, sw = natW, sh = natH;
-      if (scope === 'auto' && panelQuad > 0) {
-        sw = Math.round(natW * 0.62);
-        sh = Math.round(natH * 0.62);
-        const col = (panelQuad === 2 || panelQuad === 4) ? 1 : 0;
-        const row = (panelQuad === 3 || panelQuad === 4) ? 1 : 0;
-        sx = col ? natW - sw : 0;
-        sy = row ? natH - sh : 0;
+      layer.innerHTML = '';
+      const scaleX = imgRect.width / natW;
+      const scaleY = imgRect.height / natH;
+      const offX = imgRect.left - stageRect.left;
+      const offY = imgRect.top - stageRect.top;
+
+      items.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'glass-bubble';
+        const left = offX + item.bbox.x0 * scaleX;
+        const top = offY + item.bbox.y0 * scaleY;
+        const w = Math.max(46, (item.bbox.x1 - item.bbox.x0) * scaleX + 10);
+        const h = Math.max(22, (item.bbox.y1 - item.bbox.y0) * scaleY + 6);
+        const fontSize = Math.max(10, Math.min(14, Math.round(h * 0.42)));
+
+        el.style.left = `${Math.max(4, Math.min(stageRect.width - w - 4, left - 5))}px`;
+        el.style.top = `${Math.max(4, Math.min(stageRect.height - h - 4, top - 3))}px`;
+        el.style.width = `${Math.min(stageRect.width - 12, w)}px`;
+        el.style.minHeight = `${h}px`;
+        el.style.fontSize = `${fontSize}px`;
+        el.textContent = item.text;
+        layer.appendChild(el);
+      });
+
+      layer.classList.add('active');
+      overlayVisible = true;
+      document.getElementById('btn-translate').classList.add('accent-on');
+    }
+
+    async function togglePageTranslation() {
+      if (!activeUrls.length || isTranslating) return;
+      if (readMode === 'vertical') {
+        showToast('Usa modo Página o Manga para traducir sobre la hoja', 2400);
+        return;
       }
-
-      const scale = Math.min(1.6, 1600 / Math.max(sw, sh));
-      canvas.width = Math.round(sw * scale);
-      canvas.height = Math.round(sh * scale);
-      ctx.filter = 'contrast(1.45) grayscale(1)';
-      ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', 0.85);
-    }
-
-    function cleanOcrLines(rawText) {
-      return (rawText || '')
-        .split(/\r?\n/)
-        .map(line => line.replace(/[|]/g, 'I').replace(/\s{2,}/g, ' ').trim())
-        .filter(line => {
-          if (line.length < 3) return false;
-          const letters = (line.match(/[A-Za-zÀ-ÿぁ-ゖァ-ヺ一-龯]/g) || []).length;
-          return letters >= 3 && letters / line.length >= 0.45;
-        });
-    }
-
-    async function runPageTranslation() {
-      if (!activeUrls.length) return;
-      const btn = document.getElementById('run-translate-btn');
-      const out = document.getElementById('trans-output');
-      const status = document.getElementById('trans-status');
-      const summary = document.getElementById('ocr-summary');
-      const lang = document.getElementById('ocr-lang').value;
-      const scope = document.getElementById('ocr-scope').value;
-      const imgEl = document.getElementById('page-img-1');
-      const cacheKey = `${activeComic?.id || 'x'}:${currentPage}:${lang}:${scope}:${panelQuad}`;
-
-      if (translationCache.has(cacheKey)) {
-        const c = translationCache.get(cacheKey);
-        out.textContent = c.translated;
-        status.textContent = 'Desde caché';
-        summary.textContent = `${c.lines} líneas limpias`;
+      if (overlayVisible) {
+        clearOverlay();
+        showToast('Vista original', 1200);
         return;
       }
 
-      btn.disabled = true; btn.textContent = 'Leyendo...';
-      status.textContent = 'Recortando y leyendo...';
-      out.textContent = 'Buscando diálogos sin ruido...';
+      const lang = document.getElementById('ocr-lang').value || 'eng';
+      const pair = (lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'en') + '|es';
+      const cacheKey = `${activeComic?.id || 'x'}:${currentPage}:${lang}`;
+
+      if (overlayCache.has(cacheKey)) {
+        const cached = overlayCache.get(cacheKey);
+        if (cached.length) {
+          renderOverlayBubbles(cached);
+          showToast('Traducción lista (caché)', 1400);
+        } else {
+          showToast('No se encontró diálogo claro', 2000);
+        }
+        return;
+      }
+
+      isTranslating = true;
+      document.getElementById('btn-translate').classList.add('accent-on');
+      showToast('Leyendo diálogos...');
 
       try {
-        const sourceImg = buildOcrCanvas(imgEl, scope);
-        const result = await Tesseract.recognize(sourceImg, lang);
-        const cleanLines = cleanOcrLines(result.data.text);
+        const img = document.getElementById('page-img-1');
+        const result = await Tesseract.recognize(img.src, lang);
+        const rawLines = (result.data.lines || []).filter(ln => {
+          const txt = (ln.text || '').trim();
+          const letters = (txt.match(/[A-Za-zÀ-ÿぁ-ゖァ-ヺ一-龯]/g) || []).length;
+          return (ln.confidence || 0) >= 52 && txt.length >= 3 && letters >= 3 && (letters / txt.length) >= 0.45;
+        }).slice(0, 14);
 
-        if (!cleanLines.length) {
-          out.textContent = 'No se detectó diálogo claro en esta hoja. Prueba acercar con el zoom por viñetas o cambiar el idioma.';
-          status.textContent = 'Sin diálogo';
-          summary.textContent = '0 líneas';
+        if (!rawLines.length) {
+          overlayCache.set(cacheKey, []);
+          clearOverlay();
+          showToast('No se detectó texto claro en esta hoja', 2200);
           return;
         }
 
-        const joined = cleanLines.join('\n').slice(0, 480);
-        const pair = (lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'en') + '|es';
-        status.textContent = 'Traduciendo...';
+        showToast(`Traduciendo ${rawLines.length} línea(s)...`);
+        const translatedItems = [];
+        for (const ln of rawLines) {
+          const clean = ln.text.replace(/[|]/g, 'I').replace(/\s+/g, ' ').trim();
+          try {
+            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 200))}&langpair=${encodeURIComponent(pair)}`);
+            const data = await res.json();
+            const tr = (data?.responseData?.translatedText || '').trim();
+            translatedItems.push({
+              bbox: ln.bbox,
+              text: tr && !tr.includes('MYMEMORY WARNING') ? tr : clean
+            });
+          } catch (_) {
+            translatedItems.push({ bbox: ln.bbox, text: clean });
+          }
+        }
 
-        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(joined)}&langpair=${encodeURIComponent(pair)}`);
-        const data = await res.json();
-        const translated = (data?.responseData?.translatedText || '').trim();
-        const finalText = translated && !translated.includes('MYMEMORY WARNING') ? translated : joined;
-
-        translationCache.set(cacheKey, { translated: finalText, lines: cleanLines.length });
-        out.textContent = finalText;
-        status.textContent = 'Listo';
-        summary.textContent = `${cleanLines.length} líneas limpias`;
+        overlayCache.set(cacheKey, translatedItems);
+        renderOverlayBubbles(translatedItems);
+        showToast('Traducción sobre la hoja lista', 1600);
       } catch (err) {
         console.error(err);
-        out.textContent = 'No se pudo completar la traducción. Verifica tu conexión.';
-        status.textContent = 'Error';
+        clearOverlay();
+        showToast('Error al traducir. Revisa tu conexión', 2200);
       } finally {
-        btn.disabled = false; btn.textContent = 'Traducir hoja';
+        isTranslating = false;
       }
-    }
-
-    function copyTranslation() {
-      const text = document.getElementById('trans-output').textContent || '';
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text);
-      document.getElementById('trans-status').textContent = 'Copiado';
-    }
-
-    function clearTranslationCache() {
-      translationCache.clear();
-      document.getElementById('trans-output').textContent = 'Toca "Traducir hoja" para leer los diálogos limpios de esta página.';
-      document.getElementById('trans-status').textContent = 'Caché limpia';
-      document.getElementById('ocr-summary').textContent = 'Sin lectura';
     }
 
     function showLoading(t) { document.getElementById('loading-text').textContent = t; document.getElementById('loading-overlay').classList.add('active'); }
@@ -1439,18 +1483,21 @@
     const readerView = document.getElementById('reader-view');
 
     readerView.addEventListener('touchstart', e => {
-      if (isFlipping) return;
+      if (isAnimating) return;
       const t = e.changedTouches[0];
       tx0 = t.screenX; ty0 = t.screenY;
-      const sheetOpen = document.getElementById('settings-sheet').classList.contains('active')
-        || document.getElementById('translator-sheet').classList.contains('active');
+
+      const stageRect = document.getElementById('page-stage').getBoundingClientRect();
+      grabYRatio = Math.max(0.08, Math.min(0.92, (t.clientY - stageRect.top) / (stageRect.height || 1)));
+
+      const sheetOpen = document.getElementById('settings-sheet').classList.contains('active');
       edgeSwipeActive = t.clientX < 24 && !sheetOpen;
       sheetDragActive = false; dragDir = 0; dragProgress = 0;
 
       if (!edgeSwipeActive && !sheetOpen && readMode !== 'vertical' && panelQuad === 0 && activeUrls.length > 1) {
-        document.getElementById('top-sheet-layer').style.transition = 'none';
-        document.getElementById('under-layer').style.transition = 'none';
-        document.getElementById('sheet-crease').style.transition = 'none';
+        document.getElementById('current-sheet-layer').style.transition = 'none';
+        document.getElementById('next-sheet-layer').style.transition = 'none';
+        document.getElementById('page-shade').style.transition = 'none';
       }
     }, { passive: true });
 
@@ -1467,16 +1514,20 @@
       }
 
       if (readMode === 'vertical' || panelQuad !== 0 || activeUrls.length <= 1) return;
-      if (!sheetDragActive && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (!sheetDragActive && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
         const intendedStep = readMode === 'manga' ? (dx > 0 ? 1 : -1) : (dx < 0 ? 1 : -1);
-        targetPage = prepareUnderPage(intendedStep);
-        if (targetPage !== -1) { sheetDragActive = true; dragDir = intendedStep; }
+        targetPage = prepareNextLayer(intendedStep);
+        if (targetPage !== -1) {
+          clearOverlay();
+          sheetDragActive = true;
+          dragDir = intendedStep;
+        }
       }
 
       if (sheetDragActive) {
         const stageW = document.getElementById('page-stage').clientWidth || window.innerWidth;
-        dragProgress = Math.min(0.92, Math.abs(dx) / (stageW * 0.72));
-        applySheetLift(dragProgress, dragDir);
+        dragProgress = Math.min(0.96, Math.abs(dx) / (stageW * 0.78));
+        applySlideProgress(dragProgress, dragDir);
       }
     }, { passive: true });
 
@@ -1492,12 +1543,12 @@
       }
 
       if (sheetDragActive) {
-        sheetDragActive = false; isFlipping = true;
-        const commit = dragProgress > 0.28 || Math.abs(dx) > 95;
+        sheetDragActive = false; isAnimating = true;
+        const commit = dragProgress > 0.24 || Math.abs(dx) > 85;
         if (commit && targetPage !== -1) {
-          animateSheetTo(1, dragDir, () => { currentPage = targetPage; panelQuad = 0; resetSheetLayers(); renderPage(); });
+          animateSlideTo(1, dragDir, () => { currentPage = targetPage; panelQuad = 0; resetSheetLayers(); renderPage(); });
         } else {
-          animateSheetTo(0, dragDir, () => { resetSheetLayers(); renderPage(); });
+          animateSlideTo(0, dragDir, () => { resetSheetLayers(); renderPage(); });
         }
       }
     }, { passive: true });
@@ -1523,7 +1574,7 @@
       card.addEventListener('touchend', e => {
         if (!dragging) return;
         const dy = e.changedTouches[0].clientY - sy0; dragging = false;
-        if (dy > 110) { if (card.dataset.sheet === 'settings') closeSettings(); else closeTranslator(); }
+        if (dy > 110) closeSettings();
         else card.style.transform = '';
       }, { passive: true });
     });
