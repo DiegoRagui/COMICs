@@ -373,7 +373,7 @@
       transition: opacity 0.15s ease;
     }
 
-    /* Zonas táctiles invisible para avanzar/retroceder */
+    /* Zonas táctiles invisibles para avanzar/retroceder */
     .tap-zone {
       position: fixed;
       top: 72px;
@@ -525,12 +525,13 @@
       <div class="comic-grid" id="comic-grid"></div>
     </main>
 
+    <!-- accept="*/*" evita que iOS/Safari bloquee .cbz y .cbr en el selector -->
     <input
       type="file"
       id="file-input"
       class="hidden-input"
       multiple
-      accept=".cbz,.zip,.cbr,.pdf,image/*"
+      accept="*/*"
     />
   </section>
 
@@ -653,7 +654,7 @@
     });
 
     // ===== IMPORTACIÓN (.cbz, .zip, .pdf, imágenes) =====
-    $('btn-import').addEventListener('click', () =>$('file-input').click());
+    $('btn-import').addEventListener('click', () => $('file-input').click());
 
     $('file-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
@@ -688,6 +689,9 @@
             pages = await extractPdfPages(file);
           } else if (lower.endsWith('.cbr')) {
             showToast('Los .cbr requieren unrar.wasm. Convierte a .cbz/.zip si no carga.');
+            continue;
+          } else {
+            showToast(`Formato no soportado: ${file.name}`);
             continue;
           }
 
@@ -747,14 +751,17 @@
       activeComic = comic;
       currentPage = 0;
       $('reader-title').textContent = comic.title;
-      $('page-scrubber').max = Math.max(0, comic.pages.length - 1);$('library-view').classList.remove('active');
-      $('reader-view').classList.add('active');$('reader-view').classList.remove('hud-hidden');
+      $('page-scrubber').max = Math.max(0, comic.pages.length - 1);
+      $('library-view').classList.remove('active');
+      $('reader-view').classList.add('active');
+      $('reader-view').classList.remove('hud-hidden');
       renderPage();
     }
 
     function closeReader() {
       clearOverlay();
-      $('reader-view').classList.remove('active');$('library-view').classList.add('active');
+      $('reader-view').classList.remove('active');
+      $('library-view').classList.add('active');
     }
 
     function renderPage() {
@@ -774,14 +781,20 @@
       renderPage();
     }
 
-    $('btn-back').addEventListener('click', closeReader);$('tap-prev').addEventListener('click', () => goPage(-1));
-    $('tap-next').addEventListener('click', () => goPage(1));$('tap-hud').addEventListener('click', () => $('reader-view').classList.toggle('hud-hidden'));$('page-scrubber').addEventListener('input', (e) => {
+    $('btn-back').addEventListener('click', closeReader);
+    $('tap-prev').addEventListener('click', () => goPage(-1));
+    $('tap-next').addEventListener('click', () => goPage(1));
+    $('tap-hud').addEventListener('click', () => $('reader-view').classList.toggle('hud-hidden'));
+    $('page-scrubber').addEventListener('input', (e) => {
       currentPage = Number(e.target.value);
       renderPage();
     });
 
     // Gestos swipe izquierda/derecha
-    $('page-stage').addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });$('page-stage').addEventListener('touchend', (e) => {
+    $('page-stage').addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    $('page-stage').addEventListener('touchend', (e) => {
       if (touchStartX === null) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       touchStartX = null;
