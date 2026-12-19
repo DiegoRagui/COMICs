@@ -227,6 +227,7 @@
       height: 34px; min-width: 34px; padding: 0 11px; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
     }
+    .icon-btn.accent-on { background: var(--accent); }
 
     .reader-title {
       flex: 1; text-align: center; font-size: 13px; font-weight: 600;
@@ -508,7 +509,25 @@
 
   <script type="module">
     window.loadCBRFiles = async (arrayBuffer) => {
-      const mod = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js');
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js',
+        'https://esm.sh/node-unrar-js@2.0.2?bundle',
+        'https://unpkg.com/node-unrar-js@2.0.2/esm/js/index.js'
+      ];
+      let mod = null;
+      let lastErr = null;
+      for (const u of urls) {
+        try {
+          mod = await import(u);
+          if (mod?.createExtractorFromData) break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (!mod?.createExtractorFromData) {
+        throw new Error('No cargó el módulo RAR: ' + (lastErr?.message || 'CDN bloqueada'));
+      }
+
       const wasmRes = await fetch('./unrar.wasm');
       if (!wasmRes.ok) throw new Error('No se encontró unrar.wasm en el sitio');
       const wasmBinary = await wasmRes.arrayBuffer();
@@ -1105,10 +1124,12 @@
 
     function openTranslator() {
       if (!activeUrls.length) return;
+      document.getElementById('btn-translate').classList.add('accent-on');
       document.getElementById('translator-sheet').classList.add('active');
     }
     function closeTranslator() {
       document.getElementById('translator-sheet').classList.remove('active');
+      document.getElementById('btn-translate').classList.remove('accent-on');
     }
 
     async function runPageTranslation() {
