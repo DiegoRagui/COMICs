@@ -21,8 +21,8 @@
       --bg: #000000;
       --surface: #141416;
       --surface-2: #1c1c1e;
-      --surface-elevated: rgba(24, 24, 27, 0.88);
-      --border: rgba(255, 255, 255, 0.11);
+      --surface-elevated: rgba(24, 24, 27, 0.84);
+      --border: rgba(255, 255, 255, 0.12);
       --text: #ffffff;
       --text-muted: #8e8e93;
       --accent: #ff453a;
@@ -47,8 +47,8 @@
     .lib-header {
       padding: calc(var(--safe-top) + 10px) 18px 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: rgba(0, 0, 0, 0.84);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      background: rgba(10, 10, 12, 0.78);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       border-bottom: 1px solid var(--border); z-index: 5;
     }
 
@@ -153,8 +153,9 @@
     #admin-view {
       position: fixed; inset: 0; background: #050506; z-index: 75;
       display: none; flex-direction: column;
+      transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
     }
-    #admin-view.active { display: flex; }
+    #admin-view.active { display: flex; transform: translateX(0); }
 
     .admin-body {
       flex: 1; overflow-y: auto;
@@ -196,6 +197,7 @@
     #reader-view {
       position: fixed; inset: 0; background: #000; z-index: 50;
       display: none; flex-direction: column;
+      transform: translateX(0); transition: transform 0.24s cubic-bezier(0.22,1,0.36,1);
     }
     #reader-view.active { display: flex; }
 
@@ -237,14 +239,53 @@
     #page-stage {
       flex: 1; width: 100%; height: 100%; position: relative;
       overflow: hidden; display: flex; align-items: center; justify-content: center;
-      gap: 4px; background: #000;
+      gap: 4px; background: #000; perspective: 1400px;
     }
 
     .page-img {
       max-width: 100%; max-height: 100%; object-fit: contain; display: block;
-      transition: transform 0.22s ease; touch-action: pinch-zoom;
+      transition: transform 0.26s cubic-bezier(0.22,1,0.36,1), opacity 0.2s ease;
+      touch-action: pinch-zoom; transform-origin: center center;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65);
     }
     #reader-view.spread-mode .page-img { max-width: 50%; }
+
+    /* Capa sutil de hoja doblándose al cambiar de página */
+    #page-flip-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 54;
+      opacity: 0; transform-origin: left center;
+      background: linear-gradient(90deg, rgba(0,0,0,0.42) 0%, rgba(255,255,255,0.16) 50%, rgba(0,0,0,0.02) 100%);
+      box-shadow: -14px 0 32px rgba(0,0,0,0.55);
+      transition: none;
+    }
+    #page-flip-overlay.flip-next {
+      transform-origin: right center;
+      animation: flipNextAnim 0.32s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    #page-flip-overlay.flip-prev {
+      transform-origin: left center;
+      animation: flipPrevAnim 0.32s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    @keyframes flipNextAnim {
+      0% { opacity: 0.72; transform: rotateY(0deg) scaleX(1); }
+      60% { opacity: 0.45; transform: rotateY(-28deg) scaleX(0.96); }
+      100% { opacity: 0; transform: rotateY(-52deg) scaleX(0.92); }
+    }
+    @keyframes flipPrevAnim {
+      0% { opacity: 0.72; transform: rotateY(0deg) scaleX(1); }
+      60% { opacity: 0.45; transform: rotateY(28deg) scaleX(0.96); }
+      100% { opacity: 0; transform: rotateY(52deg) scaleX(0.92); }
+    }
+
+    /* Indicador sutil de gesto swipe-back desde el borde izquierdo */
+    #edge-back-hint {
+      position: fixed; left: 0; top: 50%; transform: translate(-100%, -50%);
+      width: 34px; height: 92px; border-radius: 0 22px 22px 0;
+      background: rgba(255,255,255,0.16); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.22); border-left: none;
+      z-index: 95; display: grid; place-items: center; font-size: 18px;
+      pointer-events: none; transition: transform 0.14s ease, opacity 0.14s ease; opacity: 0;
+    }
 
     #vertical-stage {
       display: none; width: 100%; height: 100%;
@@ -299,6 +340,7 @@
       background: #1c1c1e; border-top-left-radius: 22px; border-top-right-radius: 22px;
       padding: 12px 20px calc(var(--safe-bottom) + 22px);
       border: 1px solid var(--border);
+      transform: translateY(0); transition: transform 0.22s ease;
     }
     .sheet-handle { width: 38px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.25); margin: 0 auto 14px; }
     .segmented {
@@ -334,6 +376,7 @@
 
   <input id="file-input" type="file" multiple style="display:none" />
   <input id="restore-input" type="file" accept=".json,application/json" style="display:none" />
+  <div id="edge-back-hint">‹</div>
 
   <div id="library-view">
     <header class="lib-header">
@@ -420,6 +463,7 @@
       <div class="tap-zone tap-right" onclick="handleSideTap('right')"></div>
       <img id="page-img-1" class="page-img" alt="Página" />
       <img id="page-img-2" class="page-img" alt="Página 2" style="display:none;" />
+      <div id="page-flip-overlay"></div>
     </div>
 
     <div id="vertical-stage" onclick="toggleHUD()"></div>
@@ -435,7 +479,7 @@
   </div>
 
   <div id="settings-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeSettings()">
-    <div class="sheet-card">
+    <div class="sheet-card" data-sheet="settings">
       <div class="sheet-handle"></div>
       <h3 style="margin:0 0 12px; text-align:center; font-size:16px;">Opciones de lectura</h3>
       <div class="segmented">
@@ -459,6 +503,11 @@
       </div>
 
       <div class="admin-row">
+        <span>Animación de hoja</span>
+        <button class="btn-ghost" id="flip-anim-toggle" onclick="toggleFlipAnim()">Sutil</button>
+      </div>
+
+      <div class="admin-row">
         <span>Brillo</span>
         <input id="brightness-slider" type="range" min="0.45" max="1.2" step="0.05" value="1" style="width:150px;" oninput="updatePageFilters()" />
       </div>
@@ -478,7 +527,7 @@
   </div>
 
   <div id="translator-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeTranslator()">
-    <div class="sheet-card">
+    <div class="sheet-card" data-sheet="translator">
       <div class="sheet-handle"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 style="margin:0; font-size:16px;">Traductor de página (opcional)</h3>
@@ -568,6 +617,7 @@
     let currentPage = 0;
     let readMode = localStorage.getItem('panels_read_mode') || 'page';
     let incognitoMode = false;
+    let flipAnimEnabled = localStorage.getItem('panels_flip_anim') !== '0';
     let panelQuad = 0;
     let filters = JSON.parse(localStorage.getItem('panels_filters') || '{"brightness":1,"contrast":1,"color":"none"}');
 
@@ -874,7 +924,9 @@
 
     function closeAdmin() {
       adminUnlocked = false;
-      document.getElementById('admin-view').classList.remove('active');
+      const av = document.getElementById('admin-view');
+      av.style.transform = '';
+      av.classList.remove('active');
       clearAdminHash();
     }
 
@@ -994,8 +1046,10 @@
         document.getElementById('reader-title').textContent = c.title;
         const sc = document.getElementById('scrubber');
         sc.max = activeUrls.length; sc.value = currentPage + 1;
-        document.getElementById('reader-view').classList.add('active');
-        document.getElementById('reader-view').classList.remove('hud-visible');
+        const rv = document.getElementById('reader-view');
+        rv.style.transform = '';
+        rv.classList.add('active');
+        rv.classList.remove('hud-visible');
         applyModeUI();
         syncFilterControls();
         applyPageFilters();
@@ -1011,9 +1065,27 @@
       } else {
         refreshAll();
       }
-      document.getElementById('reader-view').classList.remove('active', 'hud-visible');
+      const rv = document.getElementById('reader-view');
+      rv.style.transform = '';
+      rv.classList.remove('active', 'hud-visible');
       activeUrls.forEach(u => URL.revokeObjectURL(u));
       activeUrls = []; activeComic = null;
+    }
+
+    function triggerPageFlip(direction) {
+      if (!flipAnimEnabled || readMode === 'vertical') return;
+      const overlay = document.getElementById('page-flip-overlay');
+      const img1 = document.getElementById('page-img-1');
+      overlay.classList.remove('flip-next', 'flip-prev');
+      void overlay.offsetWidth;
+      overlay.classList.add(direction > 0 ? 'flip-next' : 'flip-prev');
+
+      const tilt = direction > 0 ? -12 : 12;
+      img1.style.transform = `perspective(1200px) rotateY(${tilt}deg) scale(0.985)`;
+      setTimeout(() => {
+        applyPanelTransform();
+        overlay.classList.remove('flip-next', 'flip-prev');
+      }, 220);
     }
 
     function renderPage() {
@@ -1038,7 +1110,13 @@
     function stepPages(delta) {
       const step = (readMode === 'spread' ? 2 : 1) * delta;
       const next = Math.max(0, Math.min(activeUrls.length - 1, currentPage + step));
-      if (next !== currentPage) { currentPage = next; panelQuad = 0; renderPage(); }
+      if (next !== currentPage) {
+        const visualDir = readMode === 'manga' ? -delta : delta;
+        currentPage = next;
+        panelQuad = 0;
+        renderPage();
+        triggerPageFlip(visualDir);
+      }
     }
 
     function handleSideTap(side) {
@@ -1054,7 +1132,17 @@
     }
 
     function openSettings() { document.getElementById('settings-sheet').classList.add('active'); }
-    function closeSettings() { document.getElementById('settings-sheet').classList.remove('active'); }
+    function closeSettings() {
+      const card = document.querySelector('#settings-sheet .sheet-card');
+      if (card) card.style.transform = '';
+      document.getElementById('settings-sheet').classList.remove('active');
+    }
+
+    function toggleFlipAnim() {
+      flipAnimEnabled = !flipAnimEnabled;
+      localStorage.setItem('panels_flip_anim', flipAnimEnabled ? '1' : '0');
+      syncFilterControls();
+    }
 
     function setReadMode(m) {
       readMode = m; localStorage.setItem('panels_read_mode', m);
@@ -1106,6 +1194,11 @@
       document.getElementById('brightness-slider').value = filters.brightness;
       document.getElementById('contrast-slider').value = filters.contrast;
       document.getElementById('color-filter-select').value = filters.color;
+      const fb = document.getElementById('flip-anim-toggle');
+      if (fb) {
+        fb.textContent = flipAnimEnabled ? 'Sutil' : 'Apagada';
+        fb.style.background = flipAnimEnabled ? '' : 'rgba(255,255,255,0.06)';
+      }
     }
     function updatePageFilters() {
       filters.brightness = parseFloat(document.getElementById('brightness-slider').value);
@@ -1128,6 +1221,8 @@
       document.getElementById('translator-sheet').classList.add('active');
     }
     function closeTranslator() {
+      const card = document.querySelector('#translator-sheet .sheet-card');
+      if (card) card.style.transform = '';
       document.getElementById('translator-sheet').classList.remove('active');
       document.getElementById('btn-translate').classList.remove('accent-on');
     }
@@ -1170,18 +1265,90 @@
     function showLoading(t) { document.getElementById('loading-text').textContent = t; document.getElementById('loading-overlay').classList.add('active'); }
     function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
 
-    let tx0 = 0, ty0 = 0;
+    // Gestos en lector: swipe-back desde borde izquierdo + cambio de página
+    let tx0 = 0, ty0 = 0, edgeSwipeActive = false;
     const stage = document.getElementById('page-stage');
-    stage.addEventListener('touchstart', e => { tx0 = e.changedTouches[0].screenX; ty0 = e.changedTouches[0].screenY; }, { passive: true });
-    stage.addEventListener('touchend', e => {
-      if (readMode === 'vertical' || panelQuad !== 0) return;
-      const dx = e.changedTouches[0].screenX - tx0;
-      const dy = e.changedTouches[0].screenY - ty0;
-      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) readMode === 'manga' ? stepPages(-1) : stepPages(1);
-        else readMode === 'manga' ? stepPages(1) : stepPages(-1);
+    const edgeHint = document.getElementById('edge-back-hint');
+    const readerView = document.getElementById('reader-view');
+
+    readerView.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      tx0 = t.screenX; ty0 = t.screenY;
+      edgeSwipeActive = t.clientX < 28 && !document.getElementById('settings-sheet').classList.contains('active') && !document.getElementById('translator-sheet').classList.contains('active');
+    }, { passive: true });
+
+    readerView.addEventListener('touchmove', e => {
+      if (!edgeSwipeActive) return;
+      const dx = Math.max(0, e.changedTouches[0].clientX - tx0);
+      const p = Math.min(1, dx / 120);
+      edgeHint.style.opacity = String(p);
+      edgeHint.style.transform = `translate(${-100 + p * 100}%, -50%)`;
+      readerView.style.transform = `translateX(${Math.min(dx * 0.45, 95)}px)`;
+    }, { passive: true });
+
+    readerView.addEventListener('touchend', e => {
+      const t = e.changedTouches[0];
+      const dx = t.screenX - tx0;
+      const dy = t.screenY - ty0;
+      if (edgeSwipeActive) {
+        edgeHint.style.opacity = '0';
+        edgeHint.style.transform = 'translate(-100%, -50%)';
+        readerView.style.transform = '';
+        edgeSwipeActive = false;
+        if (dx > 85 && Math.abs(dy) < 90) { closeReader(); return; }
+      }
+      if (e.target.closest('#page-stage') && readMode !== 'vertical' && panelQuad === 0) {
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) readMode === 'manga' ? stepPages(-1) : stepPages(1);
+          else readMode === 'manga' ? stepPages(1) : stepPages(-1);
+        }
       }
     }, { passive: true });
+
+    // Swipe-back en /#admin
+    const adminView = document.getElementById('admin-view');
+    let atx0 = 0, aEdge = false;
+    adminView.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      atx0 = t.clientX;
+      aEdge = t.clientX < 28;
+    }, { passive: true });
+    adminView.addEventListener('touchmove', e => {
+      if (!aEdge) return;
+      const dx = Math.max(0, e.changedTouches[0].clientX - atx0);
+      adminView.style.transform = `translateX(${dx}px)`;
+    }, { passive: true });
+    adminView.addEventListener('touchend', e => {
+      if (!aEdge) return;
+      const dx = e.changedTouches[0].clientX - atx0;
+      aEdge = false;
+      if (dx > 95) closeAdmin();
+      else adminView.style.transform = '';
+    }, { passive: true });
+
+    // Swipe-down para cerrar sheets
+    document.querySelectorAll('.sheet-card').forEach(card => {
+      let sy0 = 0, dragging = false;
+      card.addEventListener('touchstart', e => {
+        if (card.scrollTop <= 2) { sy0 = e.touches[0].clientY; dragging = true; }
+      }, { passive: true });
+      card.addEventListener('touchmove', e => {
+        if (!dragging) return;
+        const dy = Math.max(0, e.touches[0].clientY - sy0);
+        if (dy > 6) card.style.transform = `translateY(${dy}px)`;
+      }, { passive: true });
+      card.addEventListener('touchend', e => {
+        if (!dragging) return;
+        const dy = e.changedTouches[0].clientY - sy0;
+        dragging = false;
+        if (dy > 110) {
+          if (card.dataset.sheet === 'settings') closeSettings();
+          else closeTranslator();
+        } else {
+          card.style.transform = '';
+        }
+      }, { passive: true });
+    });
 
     window.addEventListener('keydown', e => {
       if (!document.getElementById('reader-view').classList.contains('active')) return;
@@ -1191,6 +1358,7 @@
     });
 
     openDB().then(async () => {
+      syncFilterControls();
       await refreshAll();
       syncRouteWithHash();
     });
