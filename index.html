@@ -9,11 +9,9 @@
   <meta name="theme-color" content="#000000" />
   <title>Panels Web — Lector de Cómics</title>
 
-  <!-- Manifest e ícono embebidos para iPhone / PWA sin archivos extra -->
   <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Panels%20Web%22%2C%22short_name%22%3A%22Panels%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D" />
   <link id="apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Crect x='26' y='28' width='56' height='124' rx='10' fill='%23ff453a'/%3E%3Crect x='94' y='28' width='60' height='80' rx='10' fill='%23ffffff'/%3E%3Crect x='94' y='118' width='60' height='34' rx='8' fill='%2348484a'/%3E%3C/svg%3E" />
 
-  <!-- Librerías desde CDN: CBZ/ZIP, PDF y OCR para traductor opcional -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -28,7 +26,6 @@
       --text: #ffffff;
       --text-muted: #8e8e93;
       --accent: #ff453a;
-      --ok: #30d158;
       --safe-top: env(safe-area-inset-top, 20px);
       --safe-bottom: env(safe-area-inset-bottom, 20px);
     }
@@ -42,7 +39,6 @@
       overflow: hidden;
     }
 
-    /* ==================== BIBLIOTECA ==================== */
     #library-view {
       position: fixed; inset: 0; display: flex; flex-direction: column;
       background: var(--bg); z-index: 1;
@@ -154,7 +150,6 @@
       font-size: 32px; margin-bottom: 16px;
     }
 
-    /* ==================== PANEL ADMIN (/#admin) ==================== */
     #admin-view {
       position: fixed; inset: 0; background: #050506; z-index: 75;
       display: none; flex-direction: column;
@@ -198,7 +193,6 @@
       padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
-    /* ==================== LECTOR ==================== */
     #reader-view {
       position: fixed; inset: 0; background: #000; z-index: 50;
       display: none; flex-direction: column;
@@ -292,7 +286,6 @@
     #reader-view.incognito-on #incognito-pill { display: block; }
     #reader-view.hud-visible #incognito-pill { display: none; }
 
-    /* Sheets (Ajustes y Traductor Opcional) */
     .sheet-backdrop {
       position: fixed; inset: 0; z-index: 85; display: none;
       align-items: flex-end; justify-content: center;
@@ -323,7 +316,6 @@
       max-height: 220px; overflow-y: auto; color: #f2f2f7;
     }
 
-    /* Loader */
     #loading-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);
       display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -339,11 +331,9 @@
 </head>
 <body>
 
-  <!-- Sin atributo accept restrictivo para que iOS/Safari deje seleccionar .cbr -->
   <input id="file-input" type="file" multiple style="display:none" />
   <input id="restore-input" type="file" accept=".json,application/json" style="display:none" />
 
-  <!-- ==================== BIBLIOTECA ==================== -->
   <div id="library-view">
     <header class="lib-header">
       <h1 class="lib-title">Biblioteca</h1>
@@ -377,7 +367,6 @@
     </main>
   </div>
 
-  <!-- ==================== PANEL ADMIN (Solo vía /#admin) ==================== -->
   <div id="admin-view">
     <header class="lib-header">
       <button class="btn-ghost" onclick="closeAdmin()">‹ Biblioteca</button>
@@ -416,7 +405,6 @@
     </div>
   </div>
 
-  <!-- ==================== LECTOR ==================== -->
   <div id="reader-view">
     <div class="reader-top-bar">
       <button class="icon-btn" onclick="closeReader()">‹</button>
@@ -445,7 +433,6 @@
     </div>
   </div>
 
-  <!-- ==================== AJUSTES DEL LECTOR ==================== -->
   <div id="settings-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeSettings()">
     <div class="sheet-card">
       <div class="sheet-handle"></div>
@@ -489,7 +476,6 @@
     </div>
   </div>
 
-  <!-- ==================== TRADUCTOR OPCIONAL ==================== -->
   <div id="translator-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeTranslator()">
     <div class="sheet-card">
       <div class="sheet-handle"></div>
@@ -515,27 +501,38 @@
     </div>
   </div>
 
-  <!-- ==================== LOADER ==================== -->
   <div id="loading-overlay">
     <div class="spinner"></div>
     <div id="loading-text" style="font-size:14px; font-weight:600;">Procesando...</div>
   </div>
 
   <script type="module">
-    // Lector CBR/RAR (node-unrar-js WASM) con respaldo de CDN
     window.loadCBRFiles = async (arrayBuffer) => {
+      const cdns = [
+        'https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js',
+        'https://esm.sh/node-unrar-js@2.0.2'
+      ];
       let mod = null;
-      try {
-        mod = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js');
-      } catch (_) {
-        mod = await import('https://esm.sh/node-unrar-js@2.0.2');
+      let lastErr = null;
+      for (const url of cdns) {
+        try {
+          mod = await import(url);
+          if (mod?.createExtractorFromData) break;
+        } catch (err) {
+          lastErr = err;
+        }
       }
-      const createExtractorFromData = mod.createExtractorFromData;
-      if (!createExtractorFromData) throw new Error('Extractor RAR no disponible');
-      const extractor = await createExtractorFromData({ data: arrayBuffer });
+      if (!mod?.createExtractorFromData) {
+        throw new Error('No cargó el extractor RAR: ' + (lastErr?.message || 'sin conexión a CDN'));
+      }
+
+      const extractor = await mod.createExtractorFromData({ data: arrayBuffer });
       const extracted = extractor.extract();
+      if (extracted?.arcHeader?.flags?.password) {
+        throw new Error('El CBR tiene contraseña');
+      }
       const files = [];
-      for (const f of extracted.files) {
+      for (const f of extracted.files || []) {
         if (!f.fileHeader.flags.directory && /\.(jpe?g|png|webp|gif)$/i.test(f.fileHeader.name) && !f.fileHeader.name.includes('__MACOSX')) {
           const ext = f.fileHeader.name.split('.').pop().toLowerCase();
           const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
@@ -570,7 +567,6 @@
     const naturalSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-    // ==================== IndexedDB ====================
     function openDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
@@ -628,7 +624,15 @@
       });
     }
 
-    // ==================== IMPORTACIÓN (CBZ / CBR / ZIP / PDF / FOTOS) ====================
+    async function detectArchiveType(file) {
+      const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      if (head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05)) return 'zip';
+      if (head[0] === 0x52 && head[1] === 0x61 && head[2] === 0x72 && head[3] === 0x21) {
+        return head[6] === 0x01 ? 'rar5' : 'rar4';
+      }
+      return 'unknown';
+    }
+
     document.getElementById('file-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
@@ -642,22 +646,27 @@
         } else {
           for (const f of files) {
             const n = f.name.toLowerCase();
-            if (n.endsWith('.cbz') || n.endsWith('.zip')) await importZip(f);
-            else if (n.endsWith('.cbr') || n.endsWith('.rar')) await importCbr(f);
-            else if (n.endsWith('.pdf')) await importPdf(f);
-            else if (f.type.startsWith('image/')) await importImages([f]);
-            else {
-              // Intento de respaldo si el archivo viene sin extensión estándar pero es ZIP o RAR
-              const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
-              if (head[0] === 0x50 && head[1] === 0x4b) await importZip(f);
-              else if (head[0] === 0x52 && head[1] === 0x61 && head[2] === 0x72) await importCbr(f);
+            if (n.endsWith('.cbz') || n.endsWith('.zip')) {
+              await importZip(f);
+            } else if (n.endsWith('.cbr') || n.endsWith('.rar')) {
+              const kind = await detectArchiveType(f);
+              if (kind === 'zip') await importZip(f);
+              else await importCbr(f, kind);
+            } else if (n.endsWith('.pdf')) {
+              await importPdf(f);
+            } else if (f.type.startsWith('image/')) {
+              await importImages([f]);
+            } else {
+              const kind = await detectArchiveType(f);
+              if (kind === 'zip') await importZip(f);
+              else if (kind === 'rar4' || kind === 'rar5') await importCbr(f, kind);
             }
           }
         }
         await refreshAll();
       } catch (err) {
         console.error(err);
-        alert('No se pudo importar el archivo. Si es un .cbr en RAR5 o con contraseña, conviértelo a .cbz (ZIP) o sube las imágenes.');
+        alert(`No se pudo importar el archivo.\nDetalle: ${err?.message || 'Error desconocido'}`);
       } finally {
         hideLoading();
       }
@@ -669,23 +678,36 @@
       const names = Object.keys(zip.files)
         .filter(k => !zip.files[k].dir && /\.(jpe?g|png|webp|gif)$/i.test(k) && !k.includes('__MACOSX'))
         .sort(naturalSort);
-      if (!names.length) throw new Error('Sin imágenes');
+      if (!names.length) throw new Error('Sin imágenes dentro del archivo');
       const blobs = [];
       for (let i = 0; i < names.length; i++) blobs.push(await zip.files[names[i]].async('blob'));
       const cover = await makeThumb(blobs[0]);
       await saveComic({
         id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
-        title: file.name.replace(/\.(cbz|zip)$/i, ''),
+        title: file.name.replace(/\.(cbz|cbr|rar|zip)$/i, ''),
         collection: collections[0] || 'General',
         hidden: false, totalPages: blobs.length, currentPage: 0, cover, lastRead: Date.now()
       }, blobs);
     }
 
-    async function importCbr(file) {
-      showLoading(`Descomprimiendo CBR ${file.name}...`);
-      const buf = await file.arrayBuffer();
-      const extracted = await window.loadCBRFiles(buf);
-      if (!extracted.length) throw new Error('Sin imágenes en el CBR');
+    async function importCbr(file, kind = 'rar4') {
+      if (typeof window.loadCBRFiles !== 'function') {
+        throw new Error('El lector CBR aún no terminó de cargar');
+      }
+      showLoading(`Descomprimiendo CBR (${kind.toUpperCase()})...`);
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let extracted = [];
+      try {
+        extracted = await window.loadCBRFiles(buf);
+      } catch (err) {
+        const hint = kind === 'rar5' ? ' (el archivo parece usar compresión RAR5)' : '';
+        throw new Error((err?.message || 'Fallo al extraer RAR') + hint);
+      }
+      if (!extracted.length) {
+        throw new Error(kind === 'rar5'
+          ? 'No se extrajeron páginas (RAR5 no soportado por el extractor actual)'
+          : 'No se encontraron imágenes dentro del CBR');
+      }
       extracted.sort((a, b) => naturalSort(a.name, b.name));
       const blobs = extracted.map(x => x.blob);
       const cover = await makeThumb(blobs[0]);
@@ -748,7 +770,6 @@
       });
     }
 
-    // ==================== BIBLIOTECA Y LISTAS INTELIGENTES ====================
     async function refreshAll() {
       comicsList = await getAllComics();
       comicsList.sort((a,b) => (b.lastRead || 0) - (a.lastRead || 0));
@@ -820,7 +841,6 @@
       return d;
     }
 
-    // ==================== ROUTER /#admin ====================
     function syncRouteWithHash() {
       const hash = (window.location.hash || '').toLowerCase();
       if (hash === '#admin') {
@@ -954,7 +974,6 @@
       await refreshAll(); alert('Progreso restaurado.');
     });
 
-    // ==================== LECTOR ====================
     async function openReader(id) {
       const c = comicsList.find(x => x.id === id); if (!c) return;
       showLoading('Abriendo...');
@@ -1096,7 +1115,6 @@
       document.getElementById('vertical-stage').style.filter = f;
     }
 
-    // ==================== TRADUCTOR OPCIONAL ====================
     function openTranslator() {
       if (!activeUrls.length) return;
       document.getElementById('translator-sheet').classList.add('active');
