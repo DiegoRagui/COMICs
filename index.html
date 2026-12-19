@@ -534,12 +534,6 @@
           <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
         </svg>
       </button>
-      <button class="glass-icon-btn" id="btn-translate" onclick="togglePageTranslation()" aria-label="Traducir en la hoja">
-        <svg viewBox="0 0 24 24">
-          <path d="M4 5h7M7.5 3v2M5.5 5c0 3.2 2.2 5.6 5.2 6.8M9.5 5c-.5 2.6-2.4 5-5.5 6.8"/>
-          <path d="M13 19l3.5-8 3.5 8M14.3 16.5h4.4"/>
-        </svg>
-      </button>
       <button class="glass-icon-btn" onclick="openSettings()" aria-label="Ajustes de lectura">
         <svg viewBox="0 0 24 24">
           <path d="M4 18L9.5 5 15 18M6.2 13.5h6.6"/>
@@ -641,9 +635,11 @@
         <button class="btn-ghost" onclick="closeAIModal()">Cerrar</button>
       </div>
       <div class="ai-actions-bar">
+        <button class="btn-ghost" onclick="runUnifiedTranslate()">🌐 Traducir página (IA)</button>
         <button class="btn-ghost" onclick="runComicAI('summary')">📝 Resumen</button>
         <button class="btn-ghost" onclick="runComicAI('order')">↕ Orden de lectura</button>
         <button class="btn-ghost" onclick="runComicAI('tags')">🏷 Etiquetas</button>
+        <button class="btn-ghost" id="btn-ai-clear-bubbles" style="display:none;" onclick="clearOverlay(); closeAIModal();">Ocultar burbujas</button>
       </div>
       <div id="ai-sheet-body" class="ai-modal-text">Elige una acción para analizar esta página o este cómic con Gemini (/api/ai).</div>
     </div>
@@ -1529,7 +1525,8 @@
       layer.innerHTML = '';
       layer.classList.remove('active');
       overlayVisible = false;
-      document.getElementById('btn-translate').classList.remove('accent-on');
+      document.getElementById('btn-ai-menu')?.classList.remove('accent-on');
+      const _cb = document.getElementById('btn-ai-clear-bubbles'); if (_cb) _cb.style.display = 'none';
     }
 
     function boxesOverlap(a, b, pad = 6) {
@@ -1635,7 +1632,8 @@
 
       layer.classList.add('active');
       overlayVisible = true;
-      document.getElementById('btn-translate').classList.add('accent-on');
+      document.getElementById('btn-ai-menu')?.classList.add('accent-on');
+      const _cb = document.getElementById('btn-ai-clear-bubbles'); if (_cb) _cb.style.display = 'inline-flex';
     }
 
     async function togglePageTranslation() {
@@ -1664,7 +1662,7 @@
       }
 
       isTranslating = true;
-      const btn = document.getElementById('btn-translate');
+      const btn = document.getElementById('btn-ai-menu');
       btn.classList.add('accent-on', 'loading');
       showToast('Leyendo diálogos...');
 
@@ -1799,6 +1797,11 @@
 
     function closeAIModal() {
       document.getElementById('ai-sheet').classList.remove('active');
+    }
+
+    async function runUnifiedTranslate() {
+      closeAIModal();
+      await togglePageTranslation();
     }
 
     async function runComicAI(action) {
