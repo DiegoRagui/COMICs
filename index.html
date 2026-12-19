@@ -508,29 +508,17 @@
 
   <script type="module">
     window.loadCBRFiles = async (arrayBuffer) => {
-      const cdns = [
-        'https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js',
-        'https://esm.sh/node-unrar-js@2.0.2'
-      ];
-      let mod = null;
-      let lastErr = null;
-      for (const url of cdns) {
-        try {
-          mod = await import(url);
-          if (mod?.createExtractorFromData) break;
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      if (!mod?.createExtractorFromData) {
-        throw new Error('No cargó el extractor RAR: ' + (lastErr?.message || 'sin conexión a CDN'));
-      }
+      const mod = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js');
+      const wasmRes = await fetch('./unrar.wasm');
+      if (!wasmRes.ok) throw new Error('No se encontró unrar.wasm en el sitio');
+      const wasmBinary = await wasmRes.arrayBuffer();
 
-      const extractor = await mod.createExtractorFromData({ data: arrayBuffer });
+      const extractor = await mod.createExtractorFromData({ data: arrayBuffer, wasmBinary });
       const extracted = extractor.extract();
       if (extracted?.arcHeader?.flags?.password) {
         throw new Error('El CBR tiene contraseña');
       }
+
       const files = [];
       for (const f of extracted.files || []) {
         if (!f.fileHeader.flags.directory && /\.(jpe?g|png|webp|gif)$/i.test(f.fileHeader.name) && !f.fileHeader.name.includes('__MACOSX')) {
