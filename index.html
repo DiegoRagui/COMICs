@@ -78,9 +78,7 @@
       padding: 9px 12px; font-size: 14px; outline: none;
     }
 
-    .chips-row {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
-    }
+    .chips-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
     .chips-row::-webkit-scrollbar { display: none; }
 
     .chip {
@@ -102,9 +100,7 @@
     }
     .continue-section { margin-bottom: 22px; }
 
-    .comic-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 16px;
-    }
+    .comic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 16px; }
     @media (min-width: 640px) {
       .comic-grid { grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 20px; }
     }
@@ -119,9 +115,7 @@
     }
     .cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .cover-progress-bar {
-      position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,0.6);
-    }
+    .cover-progress-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,0.6); }
     .cover-progress-fill { height: 100%; background: var(--accent); }
 
     .cover-badge {
@@ -135,10 +129,7 @@
       font-size: 13px; font-weight: 600; line-height: 1.25; margin: 0;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .comic-sub {
-      font-size: 11px; color: var(--text-muted); margin-top: 3px;
-      display: flex; justify-content: space-between; gap: 4px;
-    }
+    .comic-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; display: flex; justify-content: space-between; gap: 4px; }
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -164,10 +155,7 @@
     }
 
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .stat-card {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px;
-    }
+    .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
     .stat-num { font-size: 20px; font-weight: 800; }
     .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
@@ -236,48 +224,54 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
+    /* ==================== MOTOR REAL DE HOJA QUE SE LEVANTA ==================== */
     #page-stage {
       flex: 1; width: 100%; height: 100%; position: relative;
-      overflow: hidden; display: flex; align-items: center; justify-content: center;
-      gap: 4px; background: #000; perspective: 1400px;
+      overflow: hidden; background: #050507;
+      perspective: 2200px;
+    }
+
+    .sheet-layer {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 10px; will-change: transform, clip-path, opacity;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    }
+
+    #under-layer {
+      z-index: 51;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, #000 100%);
+    }
+
+    #top-sheet-layer {
+      z-index: 53;
+      background: #000;
+      box-shadow: -18px 0 42px rgba(0, 0, 0, 0.78), 18px 0 42px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Sombra y brillo del doblez de la hoja mientras se levanta */
+    #sheet-crease {
+      position: absolute; top: 0; bottom: 0; width: 54px;
+      pointer-events: none; z-index: 55; opacity: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(0,0,0,0.0) 0%,
+        rgba(0,0,0,0.58) 38%,
+        rgba(255,255,255,0.34) 54%,
+        rgba(0,0,0,0.35) 78%,
+        rgba(0,0,0,0.0) 100%
+      );
+      filter: blur(2px);
+      transform: translateX(-200px);
     }
 
     .page-img {
       max-width: 100%; max-height: 100%; object-fit: contain; display: block;
-      transition: transform 0.26s cubic-bezier(0.22,1,0.36,1), opacity 0.2s ease;
-      touch-action: pinch-zoom; transform-origin: center center;
-      box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+      user-select: none; -webkit-user-drag: none;
+      transform-origin: center center;
     }
     #reader-view.spread-mode .page-img { max-width: 50%; }
 
-    /* Capa sutil de hoja doblándose al cambiar de página */
-    #page-flip-overlay {
-      position: absolute; inset: 0; pointer-events: none; z-index: 54;
-      opacity: 0; transform-origin: left center;
-      background: linear-gradient(90deg, rgba(0,0,0,0.42) 0%, rgba(255,255,255,0.16) 50%, rgba(0,0,0,0.02) 100%);
-      box-shadow: -14px 0 32px rgba(0,0,0,0.55);
-      transition: none;
-    }
-    #page-flip-overlay.flip-next {
-      transform-origin: right center;
-      animation: flipNextAnim 0.32s cubic-bezier(0.22,1,0.36,1) forwards;
-    }
-    #page-flip-overlay.flip-prev {
-      transform-origin: left center;
-      animation: flipPrevAnim 0.32s cubic-bezier(0.22,1,0.36,1) forwards;
-    }
-    @keyframes flipNextAnim {
-      0% { opacity: 0.72; transform: rotateY(0deg) scaleX(1); }
-      60% { opacity: 0.45; transform: rotateY(-28deg) scaleX(0.96); }
-      100% { opacity: 0; transform: rotateY(-52deg) scaleX(0.92); }
-    }
-    @keyframes flipPrevAnim {
-      0% { opacity: 0.72; transform: rotateY(0deg) scaleX(1); }
-      60% { opacity: 0.45; transform: rotateY(28deg) scaleX(0.96); }
-      100% { opacity: 0; transform: rotateY(52deg) scaleX(0.92); }
-    }
-
-    /* Indicador sutil de gesto swipe-back desde el borde izquierdo */
     #edge-back-hint {
       position: fixed; left: 0; top: 50%; transform: translate(-100%, -50%);
       width: 34px; height: 92px; border-radius: 0 22px 22px 0;
@@ -296,10 +290,10 @@
     #reader-view.mode-vertical #page-stage { display: none; }
     #reader-view.mode-vertical #vertical-stage { display: block; }
 
-    .tap-zone { position: absolute; top: 0; bottom: 0; z-index: 52; }
-    .tap-left { left: 0; width: 26%; }
-    .tap-center { left: 26%; width: 48%; }
-    .tap-right { right: 0; width: 26%; }
+    .tap-zone { position: absolute; top: 0; bottom: 0; z-index: 56; }
+    .tap-left { left: 0; width: 24%; }
+    .tap-center { left: 24%; width: 52%; }
+    .tap-right { right: 0; width: 24%; }
 
     .scrubber-row { display: flex; align-items: center; gap: 12px; }
     .page-counter { font-size: 13px; font-weight: 700; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -315,7 +309,7 @@
       position: absolute; bottom: calc(var(--safe-bottom) + 12px); right: 14px;
       background: rgba(20,20,22,0.72); backdrop-filter: blur(8px);
       font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
-      z-index: 55; pointer-events: none; font-variant-numeric: tabular-nums;
+      z-index: 58; pointer-events: none; font-variant-numeric: tabular-nums;
     }
     #reader-view.hud-visible #corner-pill { opacity: 0; }
 
@@ -323,7 +317,7 @@
       position: absolute; top: calc(var(--safe-top) + 10px); left: 14px;
       background: rgba(142,142,147,0.35); backdrop-filter: blur(8px);
       font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-      z-index: 55; pointer-events: none; display: none;
+      z-index: 58; pointer-events: none; display: none;
     }
     #reader-view.incognito-on #incognito-pill { display: block; }
     #reader-view.hud-visible #incognito-pill { display: none; }
@@ -461,9 +455,18 @@
       <div class="tap-zone tap-left" onclick="handleSideTap('left')"></div>
       <div class="tap-zone tap-center" onclick="toggleHUD()"></div>
       <div class="tap-zone tap-right" onclick="handleSideTap('right')"></div>
-      <img id="page-img-1" class="page-img" alt="Página" />
-      <img id="page-img-2" class="page-img" alt="Página 2" style="display:none;" />
-      <div id="page-flip-overlay"></div>
+
+      <div id="under-layer" class="sheet-layer">
+        <img id="under-img-1" class="page-img" alt="Página siguiente" />
+        <img id="under-img-2" class="page-img" alt="Página siguiente 2" style="display:none;" />
+      </div>
+
+      <div id="top-sheet-layer" class="sheet-layer">
+        <img id="page-img-1" class="page-img" alt="Página actual" />
+        <img id="page-img-2" class="page-img" alt="Página actual 2" style="display:none;" />
+      </div>
+
+      <div id="sheet-crease"></div>
     </div>
 
     <div id="vertical-stage" onclick="toggleHUD()"></div>
@@ -504,7 +507,7 @@
 
       <div class="admin-row">
         <span>Animación de hoja</span>
-        <button class="btn-ghost" id="flip-anim-toggle" onclick="toggleFlipAnim()">Sutil</button>
+        <button class="btn-ghost" id="flip-anim-toggle" onclick="toggleFlipAnim()">Natural</button>
       </div>
 
       <div class="admin-row">
@@ -621,6 +624,11 @@
     let panelQuad = 0;
     let filters = JSON.parse(localStorage.getItem('panels_filters') || '{"brightness":1,"contrast":1,"color":"none"}');
 
+    // Estado de arrastre de hoja real
+    let isFlipping = false;
+    let dragDir = 0; // +1 avanza (hoja sale hacia la izquierda en normal, derecha en manga), -1 retrocede
+    let dragProgress = 0; // 0..1
+
     const naturalSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
@@ -703,17 +711,14 @@
         } else {
           for (const f of files) {
             const n = f.name.toLowerCase();
-            if (n.endsWith('.cbz') || n.endsWith('.zip')) {
-              await importZip(f);
-            } else if (n.endsWith('.cbr') || n.endsWith('.rar')) {
+            if (n.endsWith('.cbz') || n.endsWith('.zip')) await importZip(f);
+            else if (n.endsWith('.cbr') || n.endsWith('.rar')) {
               const kind = await detectArchiveType(f);
               if (kind === 'zip') await importZip(f);
               else await importCbr(f, kind);
-            } else if (n.endsWith('.pdf')) {
-              await importPdf(f);
-            } else if (f.type.startsWith('image/')) {
-              await importImages([f]);
-            } else {
+            } else if (n.endsWith('.pdf')) await importPdf(f);
+            else if (f.type.startsWith('image/')) await importImages([f]);
+            else {
               const kind = await detectArchiveType(f);
               if (kind === 'zip') await importZip(f);
               else if (kind === 'rar4' || kind === 'rar5') await importCbr(f, kind);
@@ -748,9 +753,7 @@
     }
 
     async function importCbr(file, kind = 'rar4') {
-      if (typeof window.loadCBRFiles !== 'function') {
-        throw new Error('El lector CBR aún no terminó de cargar');
-      }
+      if (typeof window.loadCBRFiles !== 'function') throw new Error('El lector CBR aún no terminó de cargar');
       showLoading(`Descomprimiendo CBR (${kind.toUpperCase()})...`);
       const buf = new Uint8Array(await file.arrayBuffer());
       let extracted = [];
@@ -851,7 +854,6 @@
     function renderLibraryLists() {
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
       const visible = comicsList.filter(c => !c.hidden && (!q || c.title.toLowerCase().includes(q)));
-
       const filtered = visible.filter(c => {
         if (activeFilter === 'Todos') return true;
         if (activeFilter === 'Sin empezar') return (c.currentPage || 0) === 0;
@@ -1053,6 +1055,7 @@
         applyModeUI();
         syncFilterControls();
         applyPageFilters();
+        resetSheetLayers();
         renderPage();
       } finally { hideLoading(); }
     }
@@ -1072,33 +1075,94 @@
       activeUrls = []; activeComic = null;
     }
 
-    function triggerPageFlip(direction) {
-      if (!flipAnimEnabled || readMode === 'vertical') return;
-      const overlay = document.getElementById('page-flip-overlay');
-      const img1 = document.getElementById('page-img-1');
-      overlay.classList.remove('flip-next', 'flip-prev');
-      void overlay.offsetWidth;
-      overlay.classList.add(direction > 0 ? 'flip-next' : 'flip-prev');
+    function setLayerImages(prefix, idx) {
+      const img1 = document.getElementById(`${prefix}-img-1`);
+      const img2 = document.getElementById(`${prefix}-img-2`);
+      if (idx < 0 || idx >= activeUrls.length) {
+        img1.removeAttribute('src');
+        img2.style.display = 'none';
+        return;
+      }
+      img1.src = activeUrls[idx];
+      if (readMode === 'spread' && idx + 1 < activeUrls.length) {
+        img2.style.display = 'block';
+        img2.src = activeUrls[idx + 1];
+      } else {
+        img2.style.display = 'none';
+      }
+    }
 
-      const tilt = direction > 0 ? -12 : 12;
-      img1.style.transform = `perspective(1200px) rotateY(${tilt}deg) scale(0.985)`;
+    function resetSheetLayers() {
+      const topLayer = document.getElementById('top-sheet-layer');
+      const underLayer = document.getElementById('under-layer');
+      const crease = document.getElementById('sheet-crease');
+      topLayer.style.transition = 'none';
+      underLayer.style.transition = 'none';
+      topLayer.style.clipPath = 'inset(0 0 0 0)';
+      topLayer.style.transform = 'translate3d(0,0,0)';
+      underLayer.style.transform = 'scale(1)';
+      underLayer.style.opacity = '1';
+      crease.style.opacity = '0';
+      isFlipping = false;
+      dragDir = 0;
+      dragProgress = 0;
+    }
+
+    function prepareUnderPage(dir) {
+      const step = readMode === 'spread' ? 2 : 1;
+      const target = currentPage + dir * step;
+      if (target < 0 || target >= activeUrls.length) return -1;
+      setLayerImages('under', target);
+      return target;
+    }
+
+    // p entre 0 y 1: cuánto se ha levantado la hoja actual
+    // En modo normal: dir = +1 (avanza) -> la hoja se levanta de derecha a izquierda
+    // En modo manga: dir = +1 (avanza) -> la hoja se levanta de izquierda a derecha
+    function applySheetLift(p, dir) {
+      const clamped = Math.max(0, Math.min(1, p));
+      const topLayer = document.getElementById('top-sheet-layer');
+      const underLayer = document.getElementById('under-layer');
+      const crease = document.getElementById('sheet-crease');
+      const stageW = document.getElementById('page-stage').clientWidth || window.innerWidth;
+
+      const liftsFromRight = readMode === 'manga' ? dir < 0 : dir > 0;
+      const pct = clamped * 100;
+
+      if (liftsFromRight) {
+        topLayer.style.clipPath = `inset(0 ${pct.toFixed(2)}% 0 0)`;
+        topLayer.style.transform = `translate3d(${(-clamped * 26).toFixed(1)}px, 0, 0) rotateY(${(-clamped * 16).toFixed(2)}deg)`;
+        crease.style.transform = `translate3d(${((1 - clamped) * stageW - 27).toFixed(1)}px, 0, 0)`;
+      } else {
+        topLayer.style.clipPath = `inset(0 0 0 ${pct.toFixed(2)}%)`;
+        topLayer.style.transform = `translate3d(${(clamped * 26).toFixed(1)}px, 0, 0) rotateY(${(clamped * 16).toFixed(2)}deg)`;
+        crease.style.transform = `translate3d(${(clamped * stageW - 27).toFixed(1)}px, 0, 0)`;
+      }
+
+      const underScale = 0.965 + clamped * 0.035;
+      underLayer.style.transform = `scale(${underScale.toFixed(3)})`;
+      crease.style.opacity = clamped > 0.01 && clamped < 0.99 ? String(Math.sin(clamped * Math.PI) * 0.95) : '0';
+    }
+
+    function animateSheetTo(targetProgress, dir, onDone) {
+      const topLayer = document.getElementById('top-sheet-layer');
+      const underLayer = document.getElementById('under-layer');
+      const crease = document.getElementById('sheet-crease');
+      topLayer.style.transition = 'clip-path 0.28s cubic-bezier(0.22,1,0.36,1), transform 0.28s cubic-bezier(0.22,1,0.36,1)';
+      underLayer.style.transition = 'transform 0.28s cubic-bezier(0.22,1,0.36,1)';
+      crease.style.transition = 'opacity 0.24s ease, transform 0.28s cubic-bezier(0.22,1,0.36,1)';
+
+      requestAnimationFrame(() => applySheetLift(targetProgress, dir));
       setTimeout(() => {
-        applyPanelTransform();
-        overlay.classList.remove('flip-next', 'flip-prev');
-      }, 220);
+        if (onDone) onDone();
+      }, 290);
     }
 
     function renderPage() {
       if (!activeUrls.length) return;
-      const img1 = document.getElementById('page-img-1');
-      const img2 = document.getElementById('page-img-2');
-      img1.src = activeUrls[currentPage];
-
-      if (readMode === 'spread' && currentPage + 1 < activeUrls.length) {
-        img2.style.display = 'block'; img2.src = activeUrls[currentPage + 1];
-      } else {
-        img2.style.display = 'none';
-      }
+      setLayerImages('page', currentPage);
+      const nextIdx = currentPage + (readMode === 'spread' ? 2 : 1);
+      setLayerImages('under', nextIdx < activeUrls.length ? nextIdx : currentPage);
 
       const txt = `${currentPage + 1} / ${activeUrls.length}`;
       document.getElementById('page-counter').textContent = txt;
@@ -1110,13 +1174,25 @@
     function stepPages(delta) {
       const step = (readMode === 'spread' ? 2 : 1) * delta;
       const next = Math.max(0, Math.min(activeUrls.length - 1, currentPage + step));
-      if (next !== currentPage) {
-        const visualDir = readMode === 'manga' ? -delta : delta;
+      if (next === currentPage) return;
+
+      if (!flipAnimEnabled || readMode === 'vertical' || isFlipping) {
         currentPage = next;
         panelQuad = 0;
+        resetSheetLayers();
         renderPage();
-        triggerPageFlip(visualDir);
+        return;
       }
+
+      isFlipping = true;
+      setLayerImages('under', next);
+      resetSheetLayers();
+      animateSheetTo(1, delta, () => {
+        currentPage = next;
+        panelQuad = 0;
+        resetSheetLayers();
+        renderPage();
+      });
     }
 
     function handleSideTap(side) {
@@ -1128,7 +1204,9 @@
     function onScrub(v) {
       currentPage = Math.max(0, Math.min(activeUrls.length - 1, parseInt(v,10) - 1));
       if (readMode === 'vertical') document.getElementById(`vp-${currentPage}`)?.scrollIntoView();
-      panelQuad = 0; renderPage();
+      panelQuad = 0;
+      resetSheetLayers();
+      renderPage();
     }
 
     function openSettings() { document.getElementById('settings-sheet').classList.add('active'); }
@@ -1146,7 +1224,7 @@
 
     function setReadMode(m) {
       readMode = m; localStorage.setItem('panels_read_mode', m);
-      applyModeUI(); renderPage();
+      applyModeUI(); resetSheetLayers(); renderPage();
     }
 
     function applyModeUI() {
@@ -1196,7 +1274,7 @@
       document.getElementById('color-filter-select').value = filters.color;
       const fb = document.getElementById('flip-anim-toggle');
       if (fb) {
-        fb.textContent = flipAnimEnabled ? 'Sutil' : 'Apagada';
+        fb.textContent = flipAnimEnabled ? 'Natural' : 'Apagada';
         fb.style.background = flipAnimEnabled ? '' : 'rgba(255,255,255,0.06)';
       }
     }
@@ -1265,42 +1343,91 @@
     function showLoading(t) { document.getElementById('loading-text').textContent = t; document.getElementById('loading-overlay').classList.add('active'); }
     function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
 
-    // Gestos en lector: swipe-back desde borde izquierdo + cambio de página
-    let tx0 = 0, ty0 = 0, edgeSwipeActive = false;
-    const stage = document.getElementById('page-stage');
+    // ==================== GESTOS: ARRASTRE DE HOJA + SWIPE-BACK ====================
+    let tx0 = 0, ty0 = 0, edgeSwipeActive = false, sheetDragActive = false, targetPage = -1;
     const edgeHint = document.getElementById('edge-back-hint');
     const readerView = document.getElementById('reader-view');
 
     readerView.addEventListener('touchstart', e => {
+      if (isFlipping) return;
       const t = e.changedTouches[0];
       tx0 = t.screenX; ty0 = t.screenY;
-      edgeSwipeActive = t.clientX < 28 && !document.getElementById('settings-sheet').classList.contains('active') && !document.getElementById('translator-sheet').classList.contains('active');
+
+      const sheetOpen = document.getElementById('settings-sheet').classList.contains('active')
+        || document.getElementById('translator-sheet').classList.contains('active');
+      edgeSwipeActive = t.clientX < 24 && !sheetOpen;
+      sheetDragActive = false;
+      dragDir = 0;
+      dragProgress = 0;
+
+      if (!edgeSwipeActive && !sheetOpen && readMode !== 'vertical' && panelQuad === 0 && activeUrls.length > 1) {
+        document.getElementById('top-sheet-layer').style.transition = 'none';
+        document.getElementById('under-layer').style.transition = 'none';
+        document.getElementById('sheet-crease').style.transition = 'none';
+      }
     }, { passive: true });
 
     readerView.addEventListener('touchmove', e => {
-      if (!edgeSwipeActive) return;
-      const dx = Math.max(0, e.changedTouches[0].clientX - tx0);
-      const p = Math.min(1, dx / 120);
-      edgeHint.style.opacity = String(p);
-      edgeHint.style.transform = `translate(${-100 + p * 100}%, -50%)`;
-      readerView.style.transform = `translateX(${Math.min(dx * 0.45, 95)}px)`;
+      const t = e.changedTouches[0];
+      const dx = t.screenX - tx0;
+      const dy = t.screenY - ty0;
+
+      if (edgeSwipeActive) {
+        const d = Math.max(0, dx);
+        const p = Math.min(1, d / 120);
+        edgeHint.style.opacity = String(p);
+        edgeHint.style.transform = `translate(${-100 + p * 100}%, -50%)`;
+        readerView.style.transform = `translateX(${Math.min(d * 0.45, 95)}px)`;
+        return;
+      }
+
+      if (readMode === 'vertical' || panelQuad !== 0 || activeUrls.length <= 1) return;
+      if (!sheetDragActive && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        const intendedStep = readMode === 'manga' ? (dx > 0 ? 1 : -1) : (dx < 0 ? 1 : -1);
+        targetPage = prepareUnderPage(intendedStep);
+        if (targetPage !== -1) {
+          sheetDragActive = true;
+          dragDir = intendedStep;
+        }
+      }
+
+      if (sheetDragActive) {
+        const stageW = document.getElementById('page-stage').clientWidth || window.innerWidth;
+        dragProgress = Math.min(0.92, Math.abs(dx) / (stageW * 0.72));
+        applySheetLift(dragProgress, dragDir);
+      }
     }, { passive: true });
 
     readerView.addEventListener('touchend', e => {
       const t = e.changedTouches[0];
       const dx = t.screenX - tx0;
       const dy = t.screenY - ty0;
+
       if (edgeSwipeActive) {
         edgeHint.style.opacity = '0';
         edgeHint.style.transform = 'translate(-100%, -50%)';
         readerView.style.transform = '';
         edgeSwipeActive = false;
-        if (dx > 85 && Math.abs(dy) < 90) { closeReader(); return; }
+        if (dx > 85 && Math.abs(dy) < 90) closeReader();
+        return;
       }
-      if (e.target.closest('#page-stage') && readMode !== 'vertical' && panelQuad === 0) {
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx < 0) readMode === 'manga' ? stepPages(-1) : stepPages(1);
-          else readMode === 'manga' ? stepPages(1) : stepPages(-1);
+
+      if (sheetDragActive) {
+        sheetDragActive = false;
+        isFlipping = true;
+        const commit = dragProgress > 0.28 || Math.abs(dx) > 95;
+        if (commit && targetPage !== -1) {
+          animateSheetTo(1, dragDir, () => {
+            currentPage = targetPage;
+            panelQuad = 0;
+            resetSheetLayers();
+            renderPage();
+          });
+        } else {
+          animateSheetTo(0, dragDir, () => {
+            resetSheetLayers();
+            renderPage();
+          });
         }
       }
     }, { passive: true });
