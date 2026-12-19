@@ -214,6 +214,7 @@
     #reader-view.hud-visible .reader-bottom-bar { transform: translateY(0); }
 
     .glass-icon-btn {
+      position: relative;
       width: 38px; height: 38px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.09);
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -223,6 +224,20 @@
     }
     .glass-icon-btn:active { transform: scale(0.92); }
     .glass-icon-btn.accent-on { background: rgba(255, 69, 58, 0.9); border-color: rgba(255, 130, 122, 0.65); }
+    .glass-icon-btn.loading::after {
+      content: "";
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 8px; height: 8px;
+      border-radius: 999px;
+      background: #ffd60a;
+      box-shadow: 0 0 8px rgba(255, 214, 10, 0.9);
+      animation: pulseDot 0.9s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.85); opacity: 0.7; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
     .glass-icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
 
     .reader-title {
@@ -248,14 +263,13 @@
     }
     #reader-view.spread-mode .page-img { max-width: 50%; }
 
-    /* Canvas de alta resolución para doblez real desde la esquina tocada */
     #curl-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
       z-index: 54; display: none; pointer-events: none;
     }
     #curl-canvas.active { display: block; }
 
-    /* ==================== BURBUJAS LIQUID GLASS COMPACTAS SIN ENCIMAR ==================== */
+    /* ==================== BURBUJAS LIQUID GLASS SIN RECORTE NI HUECOS ==================== */
     #overlay-layer {
       position: absolute; inset: 0; pointer-events: none; z-index: 57;
       display: none;
@@ -264,23 +278,23 @@
 
     .glass-bubble {
       position: absolute;
-      padding: 3px 6px;
-      border-radius: 7px;
-      background: rgba(14, 14, 18, 0.72);
-      backdrop-filter: blur(12px) saturate(150%);
-      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      padding: 6px 9px;
+      border-radius: 12px;
+      background: rgba(12, 12, 16, 0.88);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.24);
       color: #ffffff;
       font-weight: 600;
-      line-height: 1.15;
+      line-height: 1.24;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
       pointer-events: auto;
       word-break: break-word;
+      overflow: visible;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
       animation: fadeBubble 0.18s ease;
     }
     @keyframes fadeBubble {
@@ -293,7 +307,7 @@
       top: calc(var(--safe-top) + 60px);
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      background: rgba(18, 18, 22, 0.78);
+      background: rgba(18, 18, 22, 0.82);
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
       border: 1px solid var(--glass-border);
@@ -646,7 +660,7 @@
 
     let activeComic = null;
     let activeUrls = [];
-    let activeImages = []; // HTMLImageElement precargados para el Canvas
+    let activeImages = [];
     let currentPage = 0;
     let readMode = localStorage.getItem('panels_read_mode') || 'page';
     let incognitoMode = false;
@@ -655,17 +669,17 @@
     let filters = JSON.parse(localStorage.getItem('panels_filters') || '{"brightness":1,"contrast":1,"color":"none"}');
 
     const overlayCache = new Map();
+    const CACHE_STORAGE_PREFIX = 'panels_tr_v2_';
     let overlayVisible = false;
     let isTranslating = false;
 
-    // Estado del motor Canvas de doblez
     const curlCanvas = document.getElementById('curl-canvas');
     const curlCtx = curlCanvas.getContext('2d');
     let isCurlActive = false;
     let isAnimating = false;
-    let curlDir = 0;       // +1 avanzar, -1 retroceder
-    let curlProgress = 0;  // 0..1
-    let grabYRatio = 0.5;  // 0 arriba, 1 abajo
+    let curlDir = 0;
+    let curlProgress = 0;
+    let grabYRatio = 0.5;
     let targetPage = -1;
     let animFrameId = null;
 
@@ -1154,7 +1168,6 @@
       };
     }
 
-    // Dibuja el doblez real en Canvas desde la esquina/altura tocada (grabYRatio)
     function drawCurlFrame(currIdx, nextIdx, dir, progress, yRatio) {
       resizeCurlCanvas();
       const stage = document.getElementById('page-stage');
@@ -1169,13 +1182,11 @@
       const currImg = activeImages[currIdx];
       const nextImg = activeImages[nextIdx];
 
-      // 1. Página siguiente debajo
       if (nextImg && nextImg.complete) {
         const nr = getFittedRect(nextImg, w, h);
         ctx.drawImage(nextImg, nr.x, nr.y, nr.w, nr.h);
       }
 
-      // Sombra suave sobre la página siguiente cerca del borde
       const p = Math.max(0, Math.min(1, progress));
       const isManga = readMode === 'manga';
       const liftsFromRight = isManga ? dir < 0 : dir > 0;
@@ -1183,10 +1194,9 @@
       const anchorY = Math.max(0.08, Math.min(0.92, yRatio)) * h;
       const curlDepth = p * w * 1.12;
       const foldX = liftsFromRight ? (w - curlDepth) : curlDepth;
-      const slope = (0.5 - yRatio) * 0.34; // inclinación diagonal según agarre arriba/abajo
+      const slope = (0.5 - yRatio) * 0.34;
 
-      // Línea de corte diagonal de la hoja superior
-      const topX = foldX - slope * (anchorY);
+      const topX = foldX - slope * anchorY;
       const botX = foldX + slope * (h - anchorY);
 
       if (currImg && currImg.complete) {
@@ -1209,7 +1219,6 @@
         const cr = getFittedRect(currImg, w, h);
         ctx.drawImage(currImg, cr.x, cr.y, cr.w, cr.h);
 
-        // Sombra interior de doblez en el borde de la hoja actual
         const grad = ctx.createLinearGradient(
           liftsFromRight ? topX - 42 : topX + 42,
           0,
@@ -1223,7 +1232,6 @@
         ctx.restore();
       }
 
-      // Banda del reverso de la hoja doblada (papel translúcido/oscuro con brillo)
       if (p > 0.01 && p < 0.99) {
         const flapWidth = Math.max(18, Math.min(76, (1 - Math.abs(p - 0.5) * 1.4) * 68));
         ctx.save();
@@ -1434,7 +1442,7 @@
       document.getElementById('vertical-stage').style.filter = f;
     }
 
-    // ==================== TRADUCTOR LIQUID GLASS COMPACTO Y SIN ENCIMAR ====================
+    // ==================== TRADUCTOR LIQUID GLASS EN LOTE + CACHÉ PERSISTENTE ====================
     let toastTimer = null;
     function showToast(msg, autoHideMs = 0) {
       const t = document.getElementById('trans-toast');
@@ -1442,6 +1450,26 @@
       t.classList.add('show');
       if (toastTimer) clearTimeout(toastTimer);
       if (autoHideMs > 0) toastTimer = setTimeout(() => t.classList.remove('show'), autoHideMs);
+    }
+
+    function getPersistentCache(key) {
+      if (overlayCache.has(key)) return overlayCache.get(key);
+      try {
+        const raw = localStorage.getItem(CACHE_STORAGE_PREFIX + key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        overlayCache.set(key, parsed);
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setPersistentCache(key, value) {
+      overlayCache.set(key, value);
+      try {
+        localStorage.setItem(CACHE_STORAGE_PREFIX + key, JSON.stringify(value));
+      } catch (_) {}
     }
 
     function clearOverlay() {
@@ -1452,7 +1480,7 @@
       document.getElementById('btn-translate').classList.remove('accent-on');
     }
 
-    function boxesOverlap(a, b, pad = 4) {
+    function boxesOverlap(a, b, pad = 6) {
       return !(
         a.x1 + pad < b.x0 ||
         a.x0 - pad > b.x1 ||
@@ -1469,14 +1497,13 @@
         if (!text) continue;
         const box = { ...ln.bbox };
         const widthRatio = (box.x1 - box.x0) / Math.max(1, (ln.pageW || 1000));
-        // Omite banners gigantes tipo título/créditos de portada
-        if (widthRatio > 0.78 && text === text.toUpperCase() && text.length > 26) continue;
+        if (widthRatio > 0.85 && text === text.toUpperCase() && text.length > 34) continue;
 
         let merged = false;
         for (const g of groups) {
-          const sameCol = Math.abs(g.bbox.x0 - box.x0) < 90 || boxesOverlap(g.bbox, box, 18);
-          const closeY = Math.abs(box.y0 - g.bbox.y1) < 28;
-          if (sameCol && closeY && g.texts.length < 4) {
+          const sameCol = Math.abs(g.bbox.x0 - box.x0) < 120 || boxesOverlap(g.bbox, box, 24);
+          const closeY = (box.y0 - g.bbox.y1) < 42 && (box.y0 - g.bbox.y1) > -18;
+          if (sameCol && closeY && g.texts.length < 6) {
             g.bbox.x0 = Math.min(g.bbox.x0, box.x0);
             g.bbox.y0 = Math.min(g.bbox.y0, box.y0);
             g.bbox.x1 = Math.max(g.bbox.x1, box.x1);
@@ -1489,6 +1516,22 @@
         if (!merged) groups.push({ bbox: box, texts: [text] });
       }
       return groups.slice(0, 8);
+    }
+
+    async function translateBatch(texts, pair) {
+      const SEP = ' ||| ';
+      const joined = texts.join(SEP).slice(0, 490);
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(joined)}&langpair=${encodeURIComponent(pair)}`);
+        const data = await res.json();
+        const raw = (data?.responseData?.translatedText || '').trim();
+        if (!raw || raw.includes('MYMEMORY WARNING')) return texts;
+        const parts = raw.split(/\s*\|\|\|\s*/);
+        if (parts.length === texts.length) return parts.map((p, i) => p.trim() || texts[i]);
+        return texts.map((orig, i) => (parts[i] || raw).trim() || orig);
+      } catch (_) {
+        return texts;
+      }
     }
 
     function renderOverlayBubbles(items) {
@@ -1507,21 +1550,23 @@
 
       const placed = [];
       items.forEach(item => {
-        const rawLeft = offX + item.bbox.x0 * scaleX;
-        const rawTop = offY + item.bbox.y0 * scaleY;
-        const w = Math.max(44, Math.min(imgRect.width * 0.65, (item.bbox.x1 - item.bbox.x0) * scaleX));
-        const h = Math.max(20, (item.bbox.y1 - item.bbox.y0) * scaleY);
+        const boxW = (item.bbox.x1 - item.bbox.x0) * scaleX;
+        const boxH = (item.bbox.y1 - item.bbox.y0) * scaleY;
+        const padX = Math.max(10, boxW * 0.14);
+        const padY = Math.max(6, boxH * 0.16);
 
-        let left = Math.max(offX + 4, Math.min(offX + imgRect.width - w - 4, rawLeft));
-        let top = Math.max(offY + 4, Math.min(offY + imgRect.height - h - 4, rawTop));
+        const w = Math.max(88, Math.min(imgRect.width * 0.78, boxW + padX * 2));
+        const h = Math.max(28, boxH + padY * 2);
 
-        // Evita encimar cajas
+        let left = Math.max(offX + 6, Math.min(offX + imgRect.width - w - 6, offX + item.bbox.x0 * scaleX - padX));
+        let top = Math.max(offY + 6, Math.min(offY + imgRect.height - h - 6, offY + item.bbox.y0 * scaleY - padY));
+
         for (const p of placed) {
           if (!(left + w < p.left || left > p.right || top + h < p.top || top > p.bottom)) {
-            top = p.bottom + 4;
+            top = p.bottom + 6;
           }
         }
-        if (top + h > stageRect.height - 8) return;
+        if (top + h > stageRect.height - 10) return;
 
         placed.push({ left, top, right: left + w, bottom: top + h });
 
@@ -1530,8 +1575,8 @@
         el.style.left = `${left}px`;
         el.style.top = `${top}px`;
         el.style.width = `${w}px`;
-        el.style.height = `${h}px`;
-        el.style.fontSize = `${Math.max(9, Math.min(13, Math.round(h * 0.36)))}px`;
+        el.style.minHeight = `${h}px`;
+        el.style.fontSize = `${Math.max(11, Math.min(13.5, Math.round(h * 0.28)))}px`;
         el.textContent = item.text;
         layer.appendChild(el);
       });
@@ -1544,12 +1589,11 @@
     async function togglePageTranslation() {
       if (!activeUrls.length || isTranslating) return;
       if (readMode === 'vertical') {
-        showToast('Usa modo Página o Manga para traducir sobre la hoja', 2400);
+        showToast('Usa modo Página o Manga para traducir sobre la hoja', 2200);
         return;
       }
       if (overlayVisible) {
         clearOverlay();
-        showToast('Vista original', 1200);
         return;
       }
 
@@ -1557,19 +1601,19 @@
       const pair = (lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'en') + '|es';
       const cacheKey = `${activeComic?.id || 'x'}:${currentPage}:${lang}`;
 
-      if (overlayCache.has(cacheKey)) {
-        const cached = overlayCache.get(cacheKey);
+      const cached = getPersistentCache(cacheKey);
+      if (cached) {
         if (cached.length) {
           renderOverlayBubbles(cached);
-          showToast('Traducción lista (caché)', 1400);
         } else {
-          showToast('No se detectaron diálogos claros', 2000);
+          showToast('No se detectaron diálogos claros', 1800);
         }
         return;
       }
 
       isTranslating = true;
-      document.getElementById('btn-translate').classList.add('accent-on');
+      const btn = document.getElementById('btn-translate');
+      btn.classList.add('accent-on', 'loading');
       showToast('Leyendo diálogos...');
 
       try {
@@ -1580,51 +1624,41 @@
           .filter(ln => {
             const txt = (ln.text || '').trim();
             const letters = (txt.match(/[A-Za-zÀ-ÿぁ-ゖァ-ヺ一-龯]/g) || []).length;
-            return (ln.confidence || 0) >= 62 && txt.length >= 3 && letters >= 3 && (letters / txt.length) >= 0.55;
+            return (ln.confidence || 0) >= 48 && txt.length >= 3 && letters >= 3 && (letters / txt.length) >= 0.45;
           })
           .map(ln => ({ ...ln, pageW: natW }));
 
         const groups = mergeDialogueLines(validLines);
         if (!groups.length) {
-          overlayCache.set(cacheKey, []);
+          setPersistentCache(cacheKey, []);
           clearOverlay();
-          showToast('No se detectaron diálogos claros', 2200);
+          showToast('No se detectaron diálogos claros', 1800);
           return;
         }
 
-        showToast(`Traduciendo ${groups.length} globo(s)...`);
-        const translatedItems = [];
-        for (const g of groups) {
-          const sourceText = g.texts.join(' ').slice(0, 260);
-          try {
-            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(sourceText)}&langpair=${encodeURIComponent(pair)}`);
-            const data = await res.json();
-            const tr = (data?.responseData?.translatedText || '').trim();
-            translatedItems.push({
-              bbox: g.bbox,
-              text: tr && !tr.includes('MYMEMORY WARNING') ? tr : sourceText
-            });
-          } catch (_) {
-            translatedItems.push({ bbox: g.bbox, text: sourceText });
-          }
-        }
+        const sources = groups.map(g => g.texts.join(' ').slice(0, 220));
+        const translatedTexts = await translateBatch(sources, pair);
+        const translatedItems = groups.map((g, i) => ({
+          bbox: g.bbox,
+          text: translatedTexts[i] || sources[i]
+        }));
 
-        overlayCache.set(cacheKey, translatedItems);
+        setPersistentCache(cacheKey, translatedItems);
         renderOverlayBubbles(translatedItems);
-        showToast('Traducción lista sobre la hoja', 1600);
+        document.getElementById('trans-toast').classList.remove('show');
       } catch (err) {
         console.error(err);
         clearOverlay();
-        showToast('Error al traducir. Revisa tu conexión', 2200);
+        showToast('Error al traducir. Revisa tu conexión', 2000);
       } finally {
         isTranslating = false;
+        btn.classList.remove('loading');
       }
     }
 
     function showLoading(t) { document.getElementById('loading-text').textContent = t; document.getElementById('loading-overlay').classList.add('active'); }
     function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
 
-    // Gestos: swipe-back desde borde izquierdo + doblez en Canvas desde la esquina tocada
     let tx0 = 0, ty0 = 0, edgeSwipeActive = false, curlDragActive = false;
     const edgeHint = document.getElementById('edge-back-hint');
     const readerView = document.getElementById('reader-view');
