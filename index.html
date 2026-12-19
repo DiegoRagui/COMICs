@@ -13,7 +13,7 @@
   <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Panels%20Web%22%2C%22short_name%22%3A%22Panels%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D" />
   <link id="apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Crect x='26' y='28' width='56' height='124' rx='10' fill='%23ff453a'/%3E%3Crect x='94' y='28' width='60' height='80' rx='10' fill='%23ffffff'/%3E%3Crect x='94' y='118' width='60' height='34' rx='8' fill='%2348484a'/%3E%3C/svg%3E" />
 
-  <!-- Librerías desde CDN: CBZ/ZIP, PDF, CBR/RAR (WASM) y OCR para traductor opcional -->
+  <!-- Librerías desde CDN: CBZ/ZIP, PDF y OCR para traductor opcional -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -233,7 +233,6 @@
       height: 34px; min-width: 34px; padding: 0 11px; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
     }
-    .icon-btn.accent-on { background: var(--accent); }
 
     .reader-title {
       flex: 1; text-align: center; font-size: 13px; font-weight: 600;
@@ -340,8 +339,9 @@
 </head>
 <body>
 
-  <input id="file-input" type="file" accept=".cbz,.cbr,.rar,.zip,.pdf,image/*" multiple style="display:none" />
-  <input id="restore-input" type="file" accept=".json" style="display:none" />
+  <!-- Sin atributo accept restrictivo para que iOS/Safari deje seleccionar .cbr -->
+  <input id="file-input" type="file" multiple style="display:none" />
+  <input id="restore-input" type="file" accept=".json,application/json" style="display:none" />
 
   <!-- ==================== BIBLIOTECA ==================== -->
   <div id="library-view">
@@ -522,14 +522,21 @@
   </div>
 
   <script type="module">
-    // Exponer lector CBR/RAR (node-unrar-js WASM) de forma global
+    // Lector CBR/RAR (node-unrar-js WASM) con respaldo de CDN
     window.loadCBRFiles = async (arrayBuffer) => {
-      const { createExtractorFromData } = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js');
+      let mod = null;
+      try {
+        mod = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/index.js');
+      } catch (_) {
+        mod = await import('https://esm.sh/node-unrar-js@2.0.2');
+      }
+      const createExtractorFromData = mod.createExtractorFromData;
+      if (!createExtractorFromData) throw new Error('Extractor RAR no disponible');
       const extractor = await createExtractorFromData({ data: arrayBuffer });
       const extracted = extractor.extract();
       const files = [];
       for (const f of extracted.files) {
-        if (!f.fileHeader.flags.directory && /\.(jpe?g|png|webp|gif)$/i.test(f.fileHeader.name)) {
+        if (!f.fileHeader.flags.directory && /\.(jpe?g|png|webp|gif)$/i.test(f.fileHeader.name) && !f.fileHeader.name.includes('__MACOSX')) {
           const ext = f.fileHeader.name.split('.').pop().toLowerCase();
           const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
           files.push({ name: f.fileHeader.name, blob: new Blob([f.extraction], { type: mime }) });
@@ -557,7 +564,7 @@
     let currentPage = 0;
     let readMode = localStorage.getItem('panels_read_mode') || 'page';
     let incognitoMode = false;
-    let panelQuad = 0; // 0 = completo, 1..4 = cuadrantes
+    let panelQuad = 0;
     let filters = JSON.parse(localStorage.getItem('panels_filters') || '{"brightness":1,"contrast":1,"color":"none"}');
 
     const naturalSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
@@ -639,12 +646,18 @@
             else if (n.endsWith('.cbr') || n.endsWith('.rar')) await importCbr(f);
             else if (n.endsWith('.pdf')) await importPdf(f);
             else if (f.type.startsWith('image/')) await importImages([f]);
+            else {
+              // Intento de respaldo si el archivo viene sin extensión estándar pero es ZIP o RAR
+              const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+              if (head[0] === 0x50 && head[1] === 0x4b) await importZip(f);
+              else if (head[0] === 0x52 && head[1] === 0x61 && head[2] === 0x72) await importCbr(f);
+            }
           }
         }
         await refreshAll();
       } catch (err) {
         console.error(err);
-        alert('No se pudo importar el archivo. Verifica que el .cbz, .cbr, .zip o .pdf no esté dañado o con contraseña.');
+        alert('No se pudo importar el archivo. Si es un .cbr en RAR5 o con contraseña, conviértelo a .cbz (ZIP) o sube las imágenes.');
       } finally {
         hideLoading();
       }
@@ -1048,7 +1061,6 @@
       b.style.background = incognitoMode ? 'var(--accent)' : '';
     }
 
-    // Zoom por viñetas (cuadrantes)
     function cyclePanelZoom() { panelQuad = (panelQuad + 1) % 5; applyPanelTransform(); }
     function resetZoom() { panelQuad = 0; applyPanelTransform(); }
     function applyPanelTransform() {
@@ -1064,7 +1076,6 @@
       document.getElementById('page-img-2').style.transform = t;
     }
 
-    // Filtros de página
     function syncFilterControls() {
       document.getElementById('brightness-slider').value = filters.brightness;
       document.getElementById('contrast-slider').value = filters.contrast;
@@ -1085,7 +1096,7 @@
       document.getElementById('vertical-stage').style.filter = f;
     }
 
-    // ==================== TRADUCTOR OPCIONAL (OCR + MyMemory) ====================
+    // ==================== TRADUCTOR OPCIONAL ====================
     function openTranslator() {
       if (!activeUrls.length) return;
       document.getElementById('translator-sheet').classList.add('active');
@@ -1132,7 +1143,6 @@
     function showLoading(t) { document.getElementById('loading-text').textContent = t; document.getElementById('loading-overlay').classList.add('active'); }
     function hideLoading() { document.getElementById('loading-overlay').classList.remove('active'); }
 
-    // Gestos táctiles
     let tx0 = 0, ty0 = 0;
     const stage = document.getElementById('page-stage');
     stage.addEventListener('touchstart', e => { tx0 = e.changedTouches[0].screenX; ty0 = e.changedTouches[0].screenY; }, { passive: true });
