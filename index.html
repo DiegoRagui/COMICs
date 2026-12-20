@@ -1588,6 +1588,11 @@
       }
     }
 
+    function looksUntranslatedFrench(txt) {
+      const s = String(txt || '').toLowerCase();
+      return /\b(comme dans la simulation|je suppose|c'est pas ce que|je voulais dire|on s'en fiche|de la terre|de la mer|gardez vos|commentaires pour vous|toujours aussi sérieuse)\b/.test(s);
+    }
+
     function renderOverlayBubbles(items) {
       const layer = document.getElementById('overlay-layer');
       const img = document.getElementById('page-img-1');
@@ -1602,27 +1607,42 @@
       const offX = imgRect.left - stageRect.left;
       const offY = imgRect.top - stageRect.top;
 
+      const filtered = (items || []).filter(it => it && String(it.text || '').trim() && !looksUntranslatedFrench(it.text));
+      if (!filtered.length) {
+        layer.classList.remove('active');
+        overlayVisible = false;
+        showToast('Gemini devolvió texto sin traducir; toca ↻ Caché y reintenta', 2600);
+        return;
+      }
+
       const placed = [];
-      items.forEach(item => {
-        const boxW = (item.bbox.x1 - item.bbox.x0) * scaleX;
-        const boxH = (item.bbox.y1 - item.bbox.y0) * scaleY;
-        const maxBubbleW = Math.min(imgRect.width * 0.42, 220);
-        const w = Math.max(84, Math.min(maxBubbleW, Math.max(boxW + 14, 110)));
-        const h = Math.max(30, Math.min(imgRect.height * 0.24, boxH + 10));
+      filtered.forEach(item => {
+        const rawW = (item.bbox.x1 - item.bbox.x0) * scaleX;
+        const rawH = (item.bbox.y1 - item.bbox.y0) * scaleY;
+        const maxBubbleW = Math.min(imgRect.width * 0.30, 175);
+        const w = Math.max(76, Math.min(maxBubbleW, Math.max(rawW * 0.92, 92)));
+        const h = Math.max(28, Math.min(imgRect.height * 0.18, Math.max(rawH * 0.85, 34)));
 
         const centerX = offX + ((item.bbox.x0 + item.bbox.x1) / 2) * scaleX;
         let left = centerX - w / 2;
         left = Math.max(offX + 6, Math.min(offX + imgRect.width - w - 6, left));
-        let top = Math.max(offY + 6, Math.min(offY + imgRect.height - h - 6, offY + item.bbox.y0 * scaleY - 4));
+        let top = Math.max(offY + 6, Math.min(offY + imgRect.height - h - 6, offY + item.bbox.y0 * scaleY));
 
-        for (const p of placed) {
-          const overlapX = !(left + w + 4 < p.left || left - 4 > p.right);
-          const overlapY = !(top + h + 4 < p.top || top - 4 > p.bottom);
-          if (overlapX && overlapY) {
-            top = p.bottom + 6;
+        for (let guard = 0; guard < 6; guard++) {
+          let moved = false;
+          for (const p of placed) {
+            const overlapX = !(left + w + 4 < p.left || left - 4 > p.right);
+            const overlapY = !(top + h + 4 < p.top || top - 4 > p.bottom);
+            if (overlapX && overlapY) {
+              top = p.bottom + 6;
+              moved = true;
+            }
           }
+          if (!moved) break;
         }
-        if (top + h > offY + imgRect.height - 6) return;
+        if (top + h > offY + imgRect.height - 6) {
+          top = Math.max(offY + 6, offY + imgRect.height - h - 6);
+        }
 
         placed.push({ left, top, right: left + w, bottom: top + h });
 
@@ -1632,7 +1652,7 @@
         el.style.top = `${top}px`;
         el.style.width = `${w}px`;
         el.style.minHeight = `${h}px`;
-        el.style.fontSize = '11.5px';
+        el.style.fontSize = '10.5px';
         el.textContent = item.text;
         layer.appendChild(el);
       });
