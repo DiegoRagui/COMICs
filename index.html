@@ -443,6 +443,58 @@
       display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
     }
 
+
+    /* ==================== v11 PRO FEATURES (CLEAN) ==================== */
+    .lib-sort-row { display: flex; align-items: center; gap: 8px; }
+    .lib-sort-select {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 10px; font-size: 12px; font-weight: 600; outline: none;
+      max-width: 140px; flex-shrink: 0;
+    }
+    .cover-bookmark-badge {
+      position: absolute; top: 7px; left: 7px;
+      background: rgba(255, 69, 58, 0.9); color: #fff;
+      font-size: 10px; font-weight: 700; padding: 3px 6px; border-radius: 6px;
+      backdrop-filter: blur(8px);
+    }
+    #thumbs-sheet .sheet-card { max-width: 680px; max-height: 86vh; }
+    .thumbs-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+      gap: 10px; margin-top: 10px;
+    }
+    .thumb-item {
+      position: relative; aspect-ratio: 2 / 3; border-radius: 10px;
+      overflow: hidden; background: #141418; border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .thumb-item.current { border-color: var(--accent); }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-num {
+      position: absolute; bottom: 4px; right: 4px;
+      background: rgba(0,0,0,0.78); color: #fff;
+      font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 5px;
+    }
+    .thumb-bm { position: absolute; top: 4px; left: 4px; font-size: 12px; filter: drop-shadow(0 1px 2px #000); }
+    #next-vol-btn {
+      position: absolute; bottom: calc(var(--safe-bottom) + 74px); left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 69, 58, 0.94); color: #fff;
+      border: 1px solid rgba(255,255,255,0.28); border-radius: 999px;
+      padding: 10px 18px; font-size: 13px; font-weight: 700;
+      z-index: 67; display: none; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      white-space: nowrap;
+    }
+    #next-vol-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+    #overlay-layer.peek-hide .glass-bubble { opacity: 0.08; }
+    .glass-bubble { touch-action: none; cursor: grab; transition: opacity 0.14s ease; }
+    .glass-bubble:active { cursor: grabbing; }
+    #base-page-layer.zoomed { touch-action: none; }
+    .reader-top-actions { display: flex; align-items: center; gap: 6px; }
+    .bm-btn-on { color: #ffd60a !important; }
+
   </style>
 </head>
 <body>
@@ -461,7 +513,15 @@
     </header>
 
     <div class="toolbar">
-      <input id="search-input" class="search-input" type="search" placeholder="Buscar cómic o manga..." oninput="renderLibraryLists()" />
+      <div class="lib-sort-row">
+        <input id="search-input" class="search-input" type="search" placeholder="Buscar cómic o manga..." oninput="renderLibraryLists()" />
+        <select id="sort-select" class="lib-sort-select" onchange="setLibrarySort(this.value)" aria-label="Ordenar biblioteca">
+          <option value="recent">Recientes</option>
+          <option value="az">A–Z</option>
+          <option value="progress">Progreso</option>
+          <option value="newest">Añadidos</option>
+        </select>
+      </div>
       <div class="chips-row" id="chips-row"></div>
     </div>
 
@@ -529,18 +589,29 @@
         <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="reader-title" id="reader-title">Título</div>
-      <button class="glass-icon-btn" id="btn-ai-menu" onclick="openAIModal()" aria-label="Asistente Gemini IA" title="Asistente Gemini IA">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
-          <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
-        </svg>
-      </button>
-      <button class="glass-icon-btn" onclick="openSettings()" aria-label="Ajustes de lectura">
-        <svg viewBox="0 0 24 24">
-          <path d="M4 18L9.5 5 15 18M6.2 13.5h6.6"/>
-          <path d="M16.5 18v-5.5a2.5 2.5 0 0 1 4 0V18M16.5 15.2h4"/>
-        </svg>
-      </button>
+      <div class="reader-top-actions">
+        <button class="glass-icon-btn" id="btn-bookmark" onclick="toggleBookmark()" aria-label="Marcar página" title="Marcar página">
+          <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
+        </button>
+        <button class="glass-icon-btn" id="btn-thumbs" onclick="openThumbsSheet()" aria-label="Miniaturas" title="Índice de miniaturas">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button class="glass-icon-btn" id="btn-peek" onpointerdown="setPeekOriginal(true)" onpointerup="setPeekOriginal(false)" onpointerleave="setPeekOriginal(false)" onpointercancel="setPeekOriginal(false)" style="display:none;" aria-label="Ver original" title="Mantén presionado para ver original">
+          <svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button class="glass-icon-btn" id="btn-ai-menu" onclick="openAIModal()" aria-label="Asistente Gemini IA" title="Asistente Gemini IA">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
+          </svg>
+        </button>
+        <button class="glass-icon-btn" onclick="openSettings()" aria-label="Ajustes de lectura">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 18L9.5 5 15 18M6.2 13.5h6.6"/>
+            <path d="M16.5 18v-5.5a2.5 2.5 0 0 1 4 0V18M16.5 15.2h4"/>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <div id="trans-toast">Leyendo diálogos...</div>
@@ -562,6 +633,7 @@
     <div id="vertical-stage" onclick="toggleHUD()"></div>
     <div id="incognito-pill">Incógnito</div>
     <div id="corner-pill">1 / 1</div>
+    <button id="next-vol-btn" onclick="openNextVolume()">Siguiente tomo →</button>
 
     <div class="reader-bottom-bar">
       <div class="scrubber-row">
@@ -638,12 +710,37 @@
       </div>
       <div class="ai-actions-bar">
         <button class="btn-ghost" onclick="runUnifiedTranslate()">🌐 Traducir página (IA)</button>
+        <button class="btn-ghost" id="btn-auto-translate" onclick="toggleAutoTranslate()">⚡ Auto-traducir: Off</button>
         <button class="btn-ghost" onclick="runComicAI('summary')">📝 Resumen</button>
         <button class="btn-ghost" onclick="runComicAI('order')">↕ Orden de lectura</button>
         <button class="btn-ghost" onclick="runComicAI('tags')">🏷 Etiquetas</button>
         <button class="btn-ghost" id="btn-ai-clear-bubbles" style="display:none;" onclick="clearOverlay(); closeAIModal();">Ocultar burbujas</button>
       </div>
       <div id="ai-sheet-body" class="ai-modal-text">Elige una acción para analizar esta página o este cómic con Gemini (/api/ai).</div>
+    </div>
+  </div>
+
+
+  <div id="thumbs-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeThumbsSheet()">
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:16px;">Páginas</h3>
+        <button class="btn-ghost" id="thumbs-filter-bm" onclick="toggleThumbsBmFilter()">Solo marcadores</button>
+      </div>
+      <div class="thumbs-grid" id="thumbs-grid"></div>
+    </div>
+  </div>
+
+  <div id="comic-ctx-sheet" class="sheet-backdrop" onclick="if(event.target === this) closeComicCtx()">
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <h3 id="ctx-comic-title" style="margin:0 0 12px; text-align:center; font-size:15px;">Título</h3>
+      <div class="panel-box" style="gap:8px;">
+        <button class="btn-ghost" onclick="ctxMarkRead()">✓ Marcar como leído / no leído</button>
+        <button class="btn-ghost" onclick="ctxMoveCollection()">📁 Cambiar colección</button>
+        <button class="btn-danger" onclick="ctxDeleteComic()">🗑 Borrar cómic</button>
+      </div>
     </div>
   </div>
 
@@ -735,6 +832,204 @@
 
     const naturalSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+
+    // ==================== v11 PRO STATE & HELPERS ====================
+    let librarySort = localStorage.getItem('panels_sort') || 'recent';
+    let autoTranslate = localStorage.getItem('panels_auto_translate') === '1';
+    let thumbsBmOnly = false;
+    let ctxComicId = null;
+
+    let zScale = 1, zX = 0, zY = 0;
+    let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+    let pinchStartDist = 0, pinchStartScale = 1;
+    let panStartX = 0, panStartY = 0, panBaseX = 0, panBaseY = 0, isPanning = false;
+
+    function haptic(ms = 12) {
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+    }
+
+    function setLibrarySort(val) {
+      librarySort = val || 'recent';
+      localStorage.setItem('panels_sort', librarySort);
+      renderLibraryLists();
+    }
+
+    function getBookmarks(comicId) {
+      try { return JSON.parse(localStorage.getItem('panels_bm_' + comicId) || '[]'); } catch (_) { return []; }
+    }
+
+    function saveBookmarks(comicId, list) {
+      try { localStorage.setItem('panels_bm_' + comicId, JSON.stringify(Array.from(new Set(list)).sort((a,b) => a - b))); } catch (_) {}
+    }
+
+    function updateBookmarkBtn() {
+      const btn = document.getElementById('btn-bookmark');
+      if (!btn || !activeComic) return;
+      const bms = getBookmarks(activeComic.id);
+      const isOn = bms.includes(currentPage);
+      btn.classList.toggle('bm-btn-on', isOn);
+      btn.innerHTML = isOn
+        ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>';
+    }
+
+    function toggleBookmark() {
+      if (!activeComic) return;
+      haptic(10);
+      const bms = getBookmarks(activeComic.id);
+      const idx = bms.indexOf(currentPage);
+      if (idx >= 0) { bms.splice(idx, 1); showToast('Marcador quitado', 1200); }
+      else { bms.push(currentPage); showToast('Página marcada ★', 1200); }
+      saveBookmarks(activeComic.id, bms);
+      updateBookmarkBtn();
+    }
+
+    function openThumbsSheet() {
+      if (!activeUrls.length) return;
+      haptic(8);
+      thumbsBmOnly = false;
+      const btn = document.getElementById('thumbs-filter-bm');
+      if (btn) btn.textContent = 'Solo marcadores';
+      renderThumbsGrid();
+      document.getElementById('thumbs-sheet').classList.add('active');
+    }
+
+    function closeThumbsSheet() { document.getElementById('thumbs-sheet').classList.remove('active'); }
+
+    function toggleThumbsBmFilter() {
+      thumbsBmOnly = !thumbsBmOnly;
+      const btn = document.getElementById('thumbs-filter-bm');
+      if (btn) btn.textContent = thumbsBmOnly ? 'Ver todas' : 'Solo marcadores';
+      renderThumbsGrid();
+    }
+
+    function renderThumbsGrid() {
+      const grid = document.getElementById('thumbs-grid');
+      if (!grid || !activeComic) return;
+      grid.innerHTML = '';
+      const bms = getBookmarks(activeComic.id);
+      let count = 0;
+      activeUrls.forEach((url, i) => {
+        if (thumbsBmOnly && !bms.includes(i)) return;
+        count++;
+        const item = document.createElement('div');
+        item.className = 'thumb-item' + (i === currentPage ? ' current' : '');
+        item.innerHTML = `<img src="${url}" loading="lazy" alt="Pág ${i+1}" /><div class="thumb-num">${i+1}</div>${bms.includes(i) ? '<div class="thumb-bm">🔖</div>' : ''}`;
+        item.onclick = () => {
+          currentPage = i; panelQuad = 0; resetInteractiveZoom();
+          closeThumbsSheet(); renderPage();
+          if (readMode === 'vertical') document.getElementById(`vp-${i}`)?.scrollIntoView();
+        };
+        grid.appendChild(item);
+      });
+      if (!count) grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-muted); font-size:13px;">No hay páginas marcadas todavía.</div>';
+    }
+
+    function setPeekOriginal(show) { document.getElementById('overlay-layer').classList.toggle('peek-hide', !!show); }
+
+    function updateAutoTranslateBtn() {
+      const btn = document.getElementById('btn-auto-translate');
+      if (!btn) return;
+      btn.textContent = autoTranslate ? '⚡ Auto-traducir: On' : '⚡ Auto-traducir: Off';
+      btn.style.background = autoTranslate ? 'rgba(255,69,58,0.85)' : '';
+    }
+
+    function toggleAutoTranslate() {
+      autoTranslate = !autoTranslate;
+      localStorage.setItem('panels_auto_translate', autoTranslate ? '1' : '0');
+      updateAutoTranslateBtn();
+      haptic(10);
+      showToast(autoTranslate ? 'Auto-traducción activada' : 'Auto-traducción desactivada', 1500);
+    }
+
+    function preloadAdjacentPages() {
+      [currentPage + 1, currentPage + 2, currentPage - 1].forEach(idx => {
+        if (idx >= 0 && idx < activeUrls.length) { const im = new Image(); im.src = activeUrls[idx]; }
+      });
+    }
+
+    function getNextVolumeComic() {
+      if (!activeComic) return null;
+      const col = activeComic.collection || 'General';
+      const sameCol = comicsList.filter(c => !c.hidden && (c.collection || 'General') === col).sort((a, b) => naturalSort(a.title, b.title));
+      const idx = sameCol.findIndex(c => c.id === activeComic.id);
+      return (idx >= 0 && idx + 1 < sameCol.length) ? sameCol[idx + 1] : null;
+    }
+
+    function updateNextVolButton() {
+      const btn = document.getElementById('next-vol-btn');
+      if (!btn) return;
+      const isLast = activeComic && activeUrls.length > 0 && currentPage >= activeUrls.length - 1;
+      const nextVol = isLast ? getNextVolumeComic() : null;
+      if (nextVol) {
+        btn.textContent = `Siguiente: ${nextVol.title.slice(0, 20)}${nextVol.title.length > 20 ? '…' : ''} →`;
+        btn.classList.add('show');
+      } else { btn.classList.remove('show'); }
+    }
+
+    function openNextVolume() {
+      const nextVol = getNextVolumeComic();
+      if (!nextVol) return;
+      haptic(14);
+      openReader(nextVol.id);
+    }
+
+    function openComicCtx(comicId) {
+      const c = comicsList.find(x => x.id === comicId);
+      if (!c) return;
+      ctxComicId = comicId;
+      haptic(18);
+      document.getElementById('ctx-comic-title').textContent = c.title;
+      document.getElementById('comic-ctx-sheet').classList.add('active');
+    }
+
+    function closeComicCtx() { document.getElementById('comic-ctx-sheet').classList.remove('active'); ctxComicId = null; }
+
+    async function ctxMarkRead() {
+      const c = comicsList.find(x => x.id === ctxComicId);
+      if (!c) return;
+      c.currentPage = c.currentPage >= c.totalPages - 1 ? 0 : Math.max(0, c.totalPages - 1);
+      c.lastRead = Date.now();
+      await updateMeta(c); closeComicCtx(); renderLibraryLists();
+    }
+
+    async function ctxMoveCollection() {
+      const c = comicsList.find(x => x.id === ctxComicId);
+      if (!c) return;
+      const nextCol = prompt(`Escribe la colección (${collections.join(', ')}):`, c.collection || 'General');
+      if (!nextCol) return;
+      const trimmed = nextCol.trim();
+      if (!collections.includes(trimmed)) { collections.push(trimmed); localStorage.setItem('panels_collections', JSON.stringify(collections)); }
+      c.collection = trimmed;
+      await updateMeta(c); closeComicCtx(); renderChips(); renderLibraryLists();
+    }
+
+    async function ctxDeleteComic() { const id = ctxComicId; closeComicCtx(); if (id) await removeComic(id); }
+
+    function applyInteractiveZoom() {
+      const t = zScale <= 1.01 ? '' : `translate(${zX}px, ${zY}px) scale(${zScale})`;
+      const layer = document.getElementById('base-page-layer');
+      layer.style.transform = t;
+      layer.classList.toggle('zoomed', zScale > 1.01);
+    }
+
+    function resetInteractiveZoom() { zScale = 1; zX = 0; zY = 0; applyInteractiveZoom(); }
+
+    function makeBubbleDraggable(el) {
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      el.addEventListener('pointerdown', (e) => {
+        dragging = true; sx = e.clientX; sy = e.clientY;
+        ox = parseFloat(el.style.left) || 0; oy = parseFloat(el.style.top) || 0;
+        el.setPointerCapture(e.pointerId); e.stopPropagation();
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        el.style.left = `${ox + (e.clientX - sx)}px`; el.style.top = `${oy + (e.clientY - sy)}px`;
+        e.stopPropagation();
+      });
+      el.addEventListener('pointerup', (e) => { dragging = false; try { el.releasePointerCapture(e.pointerId); } catch (_) {} });
+    }
 
     function openDB() {
       return new Promise((resolve, reject) => {
@@ -982,17 +1277,29 @@
       const reading = visible.filter(c => c.currentPage > 0 && c.currentPage < c.totalPages - 1);
       contSec.style.display = reading.length ? 'block' : 'none';
       reading.slice(0, 4).forEach(c => contGrid.appendChild(buildCard(c)));
-      filtered.forEach(c => allGrid.appendChild(buildCard(c)));
+      const sortedFiltered = [...filtered].sort((a, b) => {
+        if (librarySort === 'az') return naturalSort(a.title, b.title);
+        if (librarySort === 'progress') return ((b.currentPage || 0) / Math.max(1, b.totalPages || 1)) - ((a.currentPage || 0) / Math.max(1, a.totalPages || 1));
+        if (librarySort === 'newest') return String(b.id).localeCompare(String(a.id));
+        return (b.lastRead || 0) - (a.lastRead || 0);
+      });
+      sortedFiltered.forEach(c => allGrid.appendChild(buildCard(c)));
     }
 
     function buildCard(c) {
       const pct = Math.round(((c.currentPage + 1) / c.totalPages) * 100);
       const d = document.createElement('div');
       d.className = 'comic-card';
-      d.onclick = () => openReader(c.id);
+      let lpTimer = null, lpFired = false;
+      d.addEventListener('touchstart', () => { lpFired = false; lpTimer = setTimeout(() => { lpFired = true; openComicCtx(c.id); }, 480); }, { passive: true });
+      d.addEventListener('touchend', () => clearTimeout(lpTimer), { passive: true });
+      d.addEventListener('touchmove', () => clearTimeout(lpTimer), { passive: true });
+      d.onclick = () => { if (!lpFired) openReader(c.id); };
+      const bmCount = getBookmarks(c.id).length;
       d.innerHTML = `
         <div class="cover-wrap">
           <img src="${c.cover}" alt="${esc(c.title)}" loading="lazy" />
+          ${bmCount ? `<div class="cover-bookmark-badge">★ ${bmCount}</div>` : ''}
           ${c.currentPage > 0 ? `<div class="cover-badge">${pct}%</div>` : ''}
           <div class="cover-progress-bar"><div class="cover-progress-fill" style="width:${c.currentPage > 0 ? pct : 0}%"></div></div>
         </div>
@@ -1362,6 +1669,16 @@
       document.getElementById('corner-pill').textContent = txt;
       document.getElementById('scrubber').value = currentPage + 1;
       applyPanelTransform();
+      resetInteractiveZoom();
+      updateBookmarkBtn();
+      updateNextVolButton();
+      preloadAdjacentPages();
+      if (autoTranslate && readMode !== 'vertical' && activeComic) {
+        const k = `ai_${activeComic.id}:${currentPage}:es`;
+        const cached = getPersistentCache(k);
+        if (cached && cached.length) renderOverlayBubbles(cached);
+        else setTimeout(() => { if (autoTranslate && !overlayVisible && !isTranslating) togglePageTranslation(); }, 280);
+      }
     }
 
     function stepPages(delta, yRatio = 0.5) {
@@ -1529,6 +1846,8 @@
       overlayVisible = false;
       document.getElementById('btn-ai-menu')?.classList.remove('accent-on');
       const _cb = document.getElementById('btn-ai-clear-bubbles'); if (_cb) _cb.style.display = 'none';
+      const _pk = document.getElementById('btn-peek'); if (_pk) _pk.style.display = 'none';
+      layer.classList.remove('peek-hide');
     }
 
     function boxesOverlap(a, b, pad = 6) {
@@ -1638,9 +1957,11 @@
         el.style.top = `${top}px`;
         el.style.width = `${w}px`;
         el.style.minHeight = `${h}px`;
-        el.style.fontSize = '10px';
+        const len = String(item.text || '').length;
+        el.style.fontSize = len > 75 ? '9px' : len > 42 ? '9.8px' : '11px';
         el.style.padding = '4px 6px';
         el.textContent = item.text;
+        makeBubbleDraggable(el);
         layer.appendChild(el);
       });
 
@@ -1648,6 +1969,7 @@
       overlayVisible = true;
       document.getElementById('btn-ai-menu')?.classList.add('accent-on');
       const _cb = document.getElementById('btn-ai-clear-bubbles'); if (_cb) _cb.style.display = 'inline-flex';
+      const _pk = document.getElementById('btn-peek'); if (_pk) _pk.style.display = 'grid';
     }
 
     async function togglePageTranslation() {
@@ -2042,7 +2364,42 @@
       if (e.key === 'Escape') closeReader();
     });
 
+
+    const _stage = document.getElementById('page-stage');
+    _stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        pinchStartScale = zScale; isPanning = false;
+      } else if (e.touches.length === 1) {
+        const now = Date.now(), t = e.touches[0];
+        if (now - lastTapTime < 280 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 40) {
+          if (zScale > 1.1) resetInteractiveZoom();
+          else { zScale = 2.1; zX = 0; zY = 0; applyInteractiveZoom(); }
+          haptic(10); lastTapTime = 0;
+        } else { lastTapTime = now; lastTapX = t.clientX; lastTapY = t.clientY; }
+        if (zScale > 1.05) { isPanning = true; panStartX = t.clientX; panStartY = t.clientY; panBaseX = zX; panBaseY = zY; }
+      }
+    }, { passive: true });
+    _stage.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        zScale = Math.max(1, Math.min(3.5, pinchStartScale * (dist / pinchStartDist)));
+        if (zScale <= 1.02) { zX = 0; zY = 0; }
+        applyInteractiveZoom();
+      } else if (e.touches.length === 1 && isPanning && zScale > 1.05) {
+        zX = panBaseX + (e.touches[0].clientX - panStartX); zY = panBaseY + (e.touches[0].clientY - panStartY);
+        applyInteractiveZoom();
+      }
+    }, { passive: true });
+    _stage.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pinchStartDist = 0;
+      if (e.touches.length === 0) isPanning = false;
+    }, { passive: true });
+
     openDB().then(async () => {
+      const ss = document.getElementById('sort-select');
+      if (ss) ss.value = librarySort;
+      updateAutoTranslateBtn();
       syncFilterControls();
       await refreshAll();
       syncRouteWithHash();
