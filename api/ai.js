@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { action, title, totalPages, imageBase64, mimeType = 'image/jpeg', lang = 'es' } = req.body || {};
+    const { action, title, totalPages, imageBase64, mimeType = 'image/jpeg', lang = 'es', sourceLang = 'auto' } = req.body || {};
     const parts = [];
 
     if (imageBase64) {
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
 
     let prompt = '';
     if (action === 'translate') {
-      prompt = `Analiza esta página de cómic/manga (${title || 'sin título'}). Detecta los globos o recuadros de diálogo y tradúcelos al ${lang}. Responde ÚNICAMENTE con JSON válido con esta forma exacta: {"bubbles":[{"x":0.1,"y":0.1,"w":0.3,"h":0.12,"text":"..."}]}. Las coordenadas x, y, w, h deben ir de 0 a 1 relativas a la imagen.`;
+      prompt = `Analiza esta página de cómic/manga (${title || 'sin título'}), cuyo idioma original es ${sourceLang} (incluye francés, inglés o japonés). Detecta CADA globo o recuadro de diálogo por separado y tradúcelos al ${lang} de forma natural. Responde ÚNICAMENTE con JSON válido con esta forma exacta: {"bubbles":[{"x":0.1,"y":0.1,"w":0.28,"h":0.1,"text":"..."}]}. No fusiones globos de distintas columnas ni hagas barras horizontales largas; usa coordenadas x, y, w, h de 0 a 1 relativas a la imagen.`;
     } else if (action === 'summary') {
       prompt = `Resume en español y en 3 a 5 líneas qué ocurre en esta página del cómic "${title || 'sin título'}".`;
     } else if (action === 'order') {
@@ -41,7 +41,10 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts }]
+        contents: [{ role: 'user', parts }],
+        generationConfig: action === 'translate'
+          ? { responseMimeType: 'application/json', temperature: 0.2 }
+          : { temperature: 0.4 }
       })
     });
 
