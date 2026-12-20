@@ -455,6 +455,7 @@
     <header class="lib-header">
       <h1 class="lib-title">Biblioteca</h1>
       <div class="header-actions">
+        <button class="btn-ghost" id="btn-clear-cache" onclick="clearAppCache()" title="Limpiar caché de traducciones, IA y PWA" aria-label="Limpiar caché">↻ Caché</button>
         <button class="add-btn" onclick="document.getElementById('file-input').click()">+ Importar</button>
       </div>
     </header>
@@ -584,6 +585,7 @@
       <div class="admin-row">
         <span>Idioma del traductor</span>
         <select id="ocr-lang" class="input-sm">
+          <option value="fra">Francés → Español</option>
           <option value="eng">Inglés → Español</option>
           <option value="jpn">Japonés → Español</option>
           <option value="por">Portugués → Español</option>
@@ -1550,8 +1552,11 @@
 
         let merged = false;
         for (const g of groups) {
-          const sameCol = Math.abs(g.bbox.x0 - box.x0) < 120 || boxesOverlap(g.bbox, box, 24);
-          const closeY = (box.y0 - g.bbox.y1) < 42 && (box.y0 - g.bbox.y1) > -18;
+          const gW = Math.max(1, g.bbox.x1 - g.bbox.x0);
+          const bW = Math.max(1, box.x1 - box.x0);
+          const centerDiff = Math.abs(((g.bbox.x0 + g.bbox.x1) / 2) - ((box.x0 + box.x1) / 2));
+          const sameCol = centerDiff < Math.max(gW, bW) * 0.55 && Math.abs(g.bbox.x0 - box.x0) < 140;
+          const closeY = (box.y0 - g.bbox.y1) < 52 && (box.y0 - g.bbox.y1) > -18;
           if (sameCol && closeY && g.texts.length < 6) {
             g.bbox.x0 = Math.min(g.bbox.x0, box.x0);
             g.bbox.y0 = Math.min(g.bbox.y0, box.y0);
@@ -1601,21 +1606,23 @@
       items.forEach(item => {
         const boxW = (item.bbox.x1 - item.bbox.x0) * scaleX;
         const boxH = (item.bbox.y1 - item.bbox.y0) * scaleY;
-        const padX = Math.max(10, boxW * 0.14);
-        const padY = Math.max(6, boxH * 0.16);
+        const maxBubbleW = Math.min(imgRect.width * 0.42, 220);
+        const w = Math.max(84, Math.min(maxBubbleW, Math.max(boxW + 14, 110)));
+        const h = Math.max(30, Math.min(imgRect.height * 0.24, boxH + 10));
 
-        const w = Math.max(88, Math.min(imgRect.width * 0.78, boxW + padX * 2));
-        const h = Math.max(28, boxH + padY * 2);
-
-        let left = Math.max(offX + 6, Math.min(offX + imgRect.width - w - 6, offX + item.bbox.x0 * scaleX - padX));
-        let top = Math.max(offY + 6, Math.min(offY + imgRect.height - h - 6, offY + item.bbox.y0 * scaleY - padY));
+        const centerX = offX + ((item.bbox.x0 + item.bbox.x1) / 2) * scaleX;
+        let left = centerX - w / 2;
+        left = Math.max(offX + 6, Math.min(offX + imgRect.width - w - 6, left));
+        let top = Math.max(offY + 6, Math.min(offY + imgRect.height - h - 6, offY + item.bbox.y0 * scaleY - 4));
 
         for (const p of placed) {
-          if (!(left + w < p.left || left > p.right || top + h < p.top || top > p.bottom)) {
+          const overlapX = !(left + w + 4 < p.left || left - 4 > p.right);
+          const overlapY = !(top + h + 4 < p.top || top - 4 > p.bottom);
+          if (overlapX && overlapY) {
             top = p.bottom + 6;
           }
         }
-        if (top + h > stageRect.height - 10) return;
+        if (top + h > offY + imgRect.height - 6) return;
 
         placed.push({ left, top, right: left + w, bottom: top + h });
 
@@ -1625,7 +1632,7 @@
         el.style.top = `${top}px`;
         el.style.width = `${w}px`;
         el.style.minHeight = `${h}px`;
-        el.style.fontSize = `${Math.max(11, Math.min(13.5, Math.round(h * 0.28)))}px`;
+        el.style.fontSize = '11.5px';
         el.textContent = item.text;
         layer.appendChild(el);
       });
@@ -1648,16 +1655,13 @@
       }
 
       const lang = document.getElementById('ocr-lang').value || 'eng';
-      const pair = (lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'en') + '|es';
+      const pair = (lang === 'fra' ? 'fr' : lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'en') + '|es';
       const cacheKey = `${activeComic?.id || 'x'}:${currentPage}:${lang}`;
 
-      const cached = getPersistentCache(cacheKey);
-      if (cached) {
-        if (cached.length) {
-          renderOverlayBubbles(cached);
-        } else {
-          showToast('No se detectaron diálogos claros', 1800);
-        }
+      const aiCacheKey = `ai_${activeComic?.id || 'x'}:${currentPage}:es`;
+      const cachedAI = getPersistentCache(aiCacheKey);
+      if (cachedAI && cachedAI.length) {
+        renderOverlayBubbles(cachedAI);
         return;
       }
 
@@ -1668,30 +1672,37 @@
 
       try {
         const img = document.getElementById('page-img-1');
+        let aiSucceeded = false;
         try {
-          const aiData = await callComicAI('translate', { lang: 'es' });
+          const aiData = await callComicAI('translate', { lang: 'es', sourceLang: lang === 'fra' ? 'fr' : lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'auto' });
+          aiSucceeded = true;
           const parsed = parseJsonSafe(aiData.text);
-          if (Array.isArray(parsed?.bubbles) && parsed.bubbles.length) {
+          const normalized = normalizeAIBubbles(parsed);
+          if (normalized.length) {
             const natW = img.naturalWidth || 1000;
             const natH = img.naturalHeight || 1400;
-            const aiItems = parsed.bubbles.map(b => ({
+            const aiItems = normalized.map(b => ({
               bbox: {
-                x0: Math.max(0, Math.min(1, Number(b.x) || 0)) * natW,
-                y0: Math.max(0, Math.min(1, Number(b.y) || 0)) * natH,
-                x1: Math.max(0.05, Math.min(1, (Number(b.x) || 0) + (Number(b.w) || 0.28))) * natW,
-                y1: Math.max(0.05, Math.min(1, (Number(b.y) || 0) + (Number(b.h) || 0.1))) * natH
+                x0: b.x * natW,
+                y0: b.y * natH,
+                x1: Math.min(1, b.x + b.w) * natW,
+                y1: Math.min(1, b.y + b.h) * natH
               },
-              text: b.text || ''
-            })).filter(it => it.text.trim());
-            if (aiItems.length) {
-              setPersistentCache(cacheKey, aiItems);
-              renderOverlayBubbles(aiItems);
-              document.getElementById('trans-toast').classList.remove('show');
-              return;
-            }
+              text: b.text
+            }));
+            setPersistentCache(aiCacheKey, aiItems);
+            setPersistentCache(cacheKey, aiItems);
+            renderOverlayBubbles(aiItems);
+            document.getElementById('trans-toast').classList.remove('show');
+            return;
           }
         } catch (aiErr) {
           console.warn('Gemini /api/ai no disponible, usando OCR local:', aiErr);
+        }
+        if (aiSucceeded) {
+          showToast('Gemini no detectó globos en esta página', 1800);
+          clearOverlay();
+          return;
         }
         const result = await Tesseract.recognize(img.src, lang);
         const natW = img.naturalWidth || 1000;
@@ -1755,6 +1766,63 @@
         .replace(/```$/i, '')
         .trim();
       return JSON.parse(cleaned);
+    }
+
+    function normalizeAIBubbles(parsed) {
+      const rawList = Array.isArray(parsed)
+        ? parsed
+        : (parsed?.bubbles || parsed?.items || parsed?.translations || []);
+
+      return rawList
+        .map((b) => {
+          const x = Number(b?.x ?? b?.left ?? 0.08);
+          const y = Number(b?.y ?? b?.top ?? 0.08);
+          const w = Number(b?.w ?? b?.width ?? 0.28);
+          const h = Number(b?.h ?? b?.height ?? 0.1);
+          const text = String(b?.text ?? b?.translated ?? '').trim();
+          if (!text) return null;
+          return {
+            x: Math.max(0, Math.min(0.85, Number.isFinite(x) ? x : 0.08)),
+            y: Math.max(0, Math.min(0.88, Number.isFinite(y) ? y : 0.08)),
+            w: Math.max(0.14, Math.min(0.55, Number.isFinite(w) ? w : 0.28)),
+            h: Math.max(0.05, Math.min(0.35, Number.isFinite(h) ? h : 0.1)),
+            text
+          };
+        })
+        .filter(Boolean);
+    }
+
+    async function clearAppCache() {
+      if (!confirm('¿Limpiar la caché de traducciones, respuestas IA y archivos temporales del navegador? Tu biblioteca e IndexedDB se conservan.')) return;
+      try {
+        overlayCache.clear();
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith(CACHE_STORAGE_PREFIX) || k.startsWith(AI_CACHE_PREFIX) || k.startsWith('ai_'))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach((k) => localStorage.removeItem(k));
+
+        if ('caches' in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map((n) => caches.delete(n)));
+        }
+
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+
+        alert('Caché limpiada. Se recargará la página.');
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', String(Date.now()));
+        window.location.replace(url.toString());
+      } catch (err) {
+        console.error(err);
+        alert('No se pudo limpiar toda la caché: ' + (err?.message || 'Error'));
+      }
     }
 
     async function callComicAI(action, extra = {}) {
