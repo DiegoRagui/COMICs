@@ -1590,7 +1590,7 @@
 
     function looksUntranslatedFrench(txt) {
       const s = String(txt || '').toLowerCase();
-      return /\b(comme dans la simulation|je suppose|c'est pas ce que|je voulais dire|on s'en fiche|de la terre|de la mer|gardez vos|commentaires pour vous|toujours aussi sérieuse)\b/.test(s);
+      return /\b(comme dans la|je suppose|c'est pas|je voulais|on s'en fiche|de la terre|de la mer|gardez vos|commentaires pour|toujours aussi|en pleine|opération|votre avis|he dites|compris|vous|nous|avec|dans|pour|est|sont|une|des|les)\b/.test(s);
     }
 
     function renderOverlayBubbles(items) {
@@ -1607,42 +1607,28 @@
       const offX = imgRect.left - stageRect.left;
       const offY = imgRect.top - stageRect.top;
 
-      const filtered = (items || []).filter(it => it && String(it.text || '').trim() && !looksUntranslatedFrench(it.text));
-      if (!filtered.length) {
+      const valid = (items || []).filter(it => it && String(it.text || '').trim());
+      if (!valid.length) {
         layer.classList.remove('active');
         overlayVisible = false;
-        showToast('Gemini devolvió texto sin traducir; toca ↻ Caché y reintenta', 2600);
+        showToast('Sin diálogos para mostrar', 1800);
         return;
       }
 
       const placed = [];
-      filtered.forEach(item => {
+      valid.forEach(item => {
         const rawW = (item.bbox.x1 - item.bbox.x0) * scaleX;
         const rawH = (item.bbox.y1 - item.bbox.y0) * scaleY;
-        const maxBubbleW = Math.min(imgRect.width * 0.30, 175);
-        const w = Math.max(76, Math.min(maxBubbleW, Math.max(rawW * 0.92, 92)));
-        const h = Math.max(28, Math.min(imgRect.height * 0.18, Math.max(rawH * 0.85, 34)));
+        const maxBubbleW = Math.min(imgRect.width * 0.28, 160);
+        const w = Math.max(68, Math.min(maxBubbleW, Math.max(rawW * 0.90, 82)));
+        const h = Math.max(24, Math.min(imgRect.height * 0.16, Math.max(rawH * 0.85, 30)));
 
         const centerX = offX + ((item.bbox.x0 + item.bbox.x1) / 2) * scaleX;
+        const centerY = offY + ((item.bbox.y0 + item.bbox.y1) / 2) * scaleY;
         let left = centerX - w / 2;
-        left = Math.max(offX + 6, Math.min(offX + imgRect.width - w - 6, left));
-        let top = Math.max(offY + 6, Math.min(offY + imgRect.height - h - 6, offY + item.bbox.y0 * scaleY));
-
-        for (let guard = 0; guard < 6; guard++) {
-          let moved = false;
-          for (const p of placed) {
-            const overlapX = !(left + w + 4 < p.left || left - 4 > p.right);
-            const overlapY = !(top + h + 4 < p.top || top - 4 > p.bottom);
-            if (overlapX && overlapY) {
-              top = p.bottom + 6;
-              moved = true;
-            }
-          }
-          if (!moved) break;
-        }
-        if (top + h > offY + imgRect.height - 6) {
-          top = Math.max(offY + 6, offY + imgRect.height - h - 6);
-        }
+        left = Math.max(offX + 4, Math.min(offX + imgRect.width - w - 4, left));
+        let top = centerY - h / 2;
+        top = Math.max(offY + 4, Math.min(offY + imgRect.height - h - 4, top));
 
         placed.push({ left, top, right: left + w, bottom: top + h });
 
@@ -1652,7 +1638,8 @@
         el.style.top = `${top}px`;
         el.style.width = `${w}px`;
         el.style.minHeight = `${h}px`;
-        el.style.fontSize = '10.5px';
+        el.style.fontSize = '10px';
+        el.style.padding = '4px 6px';
         el.textContent = item.text;
         layer.appendChild(el);
       });
@@ -1701,14 +1688,21 @@
           if (normalized.length) {
             const natW = img.naturalWidth || 1000;
             const natH = img.naturalHeight || 1400;
-            const aiItems = normalized.map(b => ({
+            const rawTexts = normalized.map(b => b.text);
+            const needsTranslate = rawTexts.some(t => looksUntranslatedFrench(t));
+            let finalTexts = rawTexts;
+            if (needsTranslate) {
+              const pairFallback = (lang === 'fra' ? 'fr' : lang === 'jpn' ? 'ja' : lang === 'por' ? 'pt' : 'en') + '|es';
+              finalTexts = await translateBatch(rawTexts, pairFallback);
+            }
+            const aiItems = normalized.map((b, i) => ({
               bbox: {
                 x0: b.x * natW,
                 y0: b.y * natH,
                 x1: Math.min(1, b.x + b.w) * natW,
                 y1: Math.min(1, b.y + b.h) * natH
               },
-              text: b.text
+              text: finalTexts[i] || b.text
             }));
             setPersistentCache(aiCacheKey, aiItems);
             setPersistentCache(cacheKey, aiItems);
@@ -1795,17 +1789,21 @@
 
       return rawList
         .map((b) => {
-          const x = Number(b?.x ?? b?.left ?? 0.08);
-          const y = Number(b?.y ?? b?.top ?? 0.08);
-          const w = Number(b?.w ?? b?.width ?? 0.28);
-          const h = Number(b?.h ?? b?.height ?? 0.1);
-          const text = String(b?.text ?? b?.translated ?? '').trim();
+          let x = Number(b?.x ?? b?.left ?? 0.08);
+          let y = Number(b?.y ?? b?.top ?? 0.08);
+          let w = Number(b?.w ?? b?.width ?? 0.22);
+          let h = Number(b?.h ?? b?.height ?? 0.10);
+          // If Gemini returned 0..1000 coordinates, convert to 0..1
+          if (x > 1.5 || y > 1.5 || w > 1.5 || h > 1.5) {
+            x /= 1000; y /= 1000; w /= 1000; h /= 1000;
+          }
+          const text = String(b?.text_es ?? b?.translated ?? b?.es ?? b?.text ?? '').trim();
           if (!text) return null;
           return {
-            x: Math.max(0, Math.min(0.85, Number.isFinite(x) ? x : 0.08)),
-            y: Math.max(0, Math.min(0.88, Number.isFinite(y) ? y : 0.08)),
-            w: Math.max(0.14, Math.min(0.55, Number.isFinite(w) ? w : 0.28)),
-            h: Math.max(0.05, Math.min(0.35, Number.isFinite(h) ? h : 0.1)),
+            x: Math.max(0, Math.min(0.92, Number.isFinite(x) ? x : 0.08)),
+            y: Math.max(0, Math.min(0.92, Number.isFinite(y) ? y : 0.08)),
+            w: Math.max(0.08, Math.min(0.45, Number.isFinite(w) ? w : 0.22)),
+            h: Math.max(0.04, Math.min(0.30, Number.isFinite(h) ? h : 0.10)),
             text
           };
         })
